@@ -6,7 +6,10 @@
     "usePnpm": true
   },
   "namedInputs": {
-    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "default": [
+      "{projectRoot}/**/*",
+      "sharedGlobals"
+    ],
     "production": [
       "default",
       "!{projectRoot}/eslint.config.mjs",
@@ -15,7 +18,10 @@
       "!{projectRoot}/src/test-setup.[jt]s",
       "!{projectRoot}/**/*.md",
       "!{projectRoot}/.env.local",
-      "!{projectRoot}/.env.*.local"
+      "!{projectRoot}/.env.*.local",
+      "!{projectRoot}/**/*.Tests/**/*",
+      "!{projectRoot}/**/bin/**/*",
+      "!{projectRoot}/**/obj/**/*"
     ],
     "sharedGlobals": [
       "{workspaceRoot}/tsconfig.base.json",
@@ -91,7 +97,13 @@
         },
         "runTarget": {
           "name": "run",
-          "args": ["--rm", "--publish", "5000:5000", "--env", "NODE_ENV=production"]
+          "args": [
+            "--rm",
+            "--publish",
+            "5000:5000",
+            "--env",
+            "NODE_ENV=production"
+          ]
         }
       }
     },
@@ -100,8 +112,13 @@
       "options": {
         "targetName": "lint"
       },
-      "include": ["apps/my_fastify/**/*", "apps/my_start/**/*", "apps/my_vite/**/*"]
-    }
+      "include": [
+        "apps/my_fastify/**/*",
+        "apps/my_start/**/*",
+        "apps/my_vite/**/*"
+      ]
+    },
+    "@nx/dotnet"
   ],
   "generators": {
     "@nx/react": {
@@ -124,8 +141,13 @@
   "targetDefaults": {
     "build": {
       "cache": true,
-      "dependsOn": ["^build"],
-      "inputs": ["production", "^production"],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "production",
+        "^production"
+      ],
       "outputs": [
         "{projectRoot}/dist",
         "{workspaceRoot}/dist/{projectRoot}",
@@ -134,22 +156,40 @@
     },
     "@nx/js:tsc": {
       "cache": true,
-      "dependsOn": ["^build"],
-      "inputs": ["production", "^production"],
-      "outputs": ["{options.outputPath}", "{projectRoot}/dist"]
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "production",
+        "^production"
+      ],
+      "outputs": [
+        "{options.outputPath}",
+        "{projectRoot}/dist"
+      ]
     },
     "typecheck": {
       "cache": true,
-      "inputs": ["default", "^production"]
+      "inputs": [
+        "default",
+        "^production"
+      ]
     },
     "lint": {
       "cache": true,
-      "inputs": ["default"]
+      "inputs": [
+        "default"
+      ]
     },
     "test": {
       "cache": true,
-      "inputs": ["default", "^production"],
-      "dependsOn": ["^build"]
+      "inputs": [
+        "default",
+        "^production"
+      ],
+      "dependsOn": [
+        "^build"
+      ]
     },
     "serve": {
       "dependsOn": [
@@ -159,28 +199,40 @@
         }
       ],
       "options": {
-        "runtimeArgs": ["--env-file=.env"]
+        "runtimeArgs": [
+          "--env-file=.env"
+        ]
       }
     },
     "@nx/js:node": {
       "options": {
-        "runtimeArgs": ["--env-file=.env"]
+        "runtimeArgs": [
+          "--env-file=.env"
+        ]
       }
     },
     "@nx/esbuild:esbuild": {
       "cache": true,
-      "dependsOn": ["^build"],
+      "dependsOn": [
+        "^build"
+      ],
       "inputs": [
         "production",
         "^production",
         {
           "json": "{workspaceRoot}/tsconfig.json",
-          "fields": ["extends", "files", "include"]
+          "fields": [
+            "extends",
+            "files",
+            "include"
+          ]
         }
       ]
     }
   },
   "sync": {
-    "disabledTaskSyncGenerators": ["@aishop/tailwind-sync-plugin:update-tailwind-globs"]
+    "disabledTaskSyncGenerators": [
+      "@aishop/tailwind-sync-plugin:update-tailwind-globs"
+    ]
   }
 }

@@ -1,3 +1,4 @@
+// libs/shared/state/src/lib/layout.store.ts
 import { create } from 'zustand';
 
 interface LayoutState {

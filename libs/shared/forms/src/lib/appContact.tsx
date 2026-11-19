@@ -153,7 +153,6 @@ function AppContact() {
     {
       name: 'attention',
       label: 'Attention',
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       component: SelectInput as React.ComponentType<any>,
       props: {
         options: ATTENTION_OPTIONS,

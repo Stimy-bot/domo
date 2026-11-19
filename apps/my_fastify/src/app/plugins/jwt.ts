@@ -1,7 +1,6 @@
 // apps/my_fastify/src/app/plugins/jwt.ts
-
 import { Audience, loadEnv } from '@domo/constants';
-import { createSigner, createVerifier, type SignerOptions, type VerifierOptions } from 'fast-jwt';
+import { createSigner, createVerifier } from 'fast-jwt';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
 
@@ -27,8 +26,9 @@ export default fp(async (fastify: FastifyInstance) => {
     allowedAud: defaultAudience,
   });
 
-  fastify.decorate('jwt', {
-    signToken(payload: any, options?: Partial<SignerOptions & { secret: string }>) {
+  // Type-safe implementation matching FastifyInstance['jwt'] exactly
+  const jwtService: NonNullable<FastifyInstance['jwt']> = {
+    signToken(payload, options) {
       const clean = JSON.parse(JSON.stringify(payload));
 
       if (options?.secret || options?.expiresIn) {
@@ -36,37 +36,40 @@ export default fp(async (fastify: FastifyInstance) => {
           key: options.secret || JWT_SECRET,
           expiresIn: options.expiresIn,
           aud: defaultAudience,
-          ...options,
         });
         return customSigner(clean);
       }
 
-      if ('sessionId' in payload && !('userId' in payload)) {
+      if (
+        payload &&
+        typeof payload === 'object' &&
+        'sessionId' in payload &&
+        !('userId' in payload)
+      ) {
         return refreshSigner(clean);
       }
 
       return accessSigner(clean);
     },
 
-    verifyToken<T = any>(
-      token: string,
-      options?: VerifierOptions & { secret?: string },
-    ): { payload?: T; error?: string } {
+    verifyToken(token, options) {
       try {
         const verifier = options?.secret
           ? createVerifier({
               key: options.secret,
               allowedAud: defaultAudience,
-              ...options,
             })
           : defaultVerifier;
 
-        return { payload: verifier(token) as T };
-      } catch (err: any) {
-        return { error: err.message };
+        return { payload: verifier(token) };
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Token verification failed';
+        return { error: message };
       }
     },
-  } as any);
+  };
+
+  fastify.decorate('jwt', jwtService);
 
   fastify.decorate('authenticate', async (request: FastifyRequest, reply: FastifyReply) => {
     try {
@@ -77,18 +80,20 @@ export default fp(async (fastify: FastifyInstance) => {
         return reply.code(401).send({ error: 'Missing token' });
       }
 
-      const { payload, error } = (
-        fastify.jwt as unknown as {
-          verifyToken(token: string): { payload?: any; error?: string };
-        }
-      ).verifyToken(token);
+      const verify = fastify.jwt?.verifyToken;
+      if (!verify) {
+        return reply.code(500).send({ error: 'JWT plugin not initialized' });
+      }
+
+      const { payload, error } = verify(token);
       if (error || !payload) {
         return reply.code(401).send({ error: error ?? 'Invalid token' });
       }
 
-      request.user = payload;
-    } catch (err: any) {
-      return reply.code(401).send({ error: err.message });
+      request.user = payload as typeof request.user;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Authentication failed';
+      return reply.code(401).send({ error: message });
     }
   });
 });

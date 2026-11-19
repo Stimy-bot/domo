@@ -12,14 +12,17 @@
   "files": [],
   "exclude": ["node_modules", "**/*.spec.ts", "**/*.spec.tsx", "**/*.test.ts", "**/*.test.tsx"],
   "references": [
-    { "path": "../types" },
-    { "path": "../config" },
-    { "path": "../schemas" },
-    { "path": "../utils" },
-    { "path": "../controllers" },
-    { "path": "../forms" },
-    { "path": "../middleware" },
-    { "path": "../ui-sidebar" },
-    { "path": "../../../tools/tailwind-sync-plugin" }
+    {
+      "path": "../types"
+    },
+    {
+      "path": "../utils"
+    },
+    {
+      "path": "../schemas"
+    },
+    {
+      "path": "../config"
+    }
   ]
 }

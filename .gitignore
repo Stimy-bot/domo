@@ -105,3 +105,8 @@ testem.log
 **/.env*
 __pycache__/
 *.pyc
+
+# .NET
+**/bin/
+**/obj/
+/artifacts/

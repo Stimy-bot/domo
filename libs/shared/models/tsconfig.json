@@ -16,15 +16,5 @@
     "libs/**/*.ts",
     "types/**/*.d.ts"
   ],
-  "references": [
-    {
-      "path": "../constants"
-    },
-    {
-      "path": "../utils"
-    },
-    {
-      "path": "../schemas"
-    }
-  ]
+  "references": []
 }

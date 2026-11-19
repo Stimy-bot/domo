@@ -1,3 +1,4 @@
+// apps/my_fastify/src/app/routes/audit/index.ts
 import {
   auditEventTypeSchema,
   auditLogListSchema,
@@ -34,6 +35,16 @@ const listQuerySchema = z.object({
 type ListQuery = z.infer<typeof listQuerySchema>;
 type CreateAuditInput = z.infer<typeof createAuditLogInputSchema>;
 
+interface AuditFilters {
+  type?: z.infer<typeof auditEventTypeSchema>;
+  'actor._id'?: unknown;
+  createdAt?: {
+    $gte?: Date;
+    $lte?: Date;
+  };
+  [key: string]: unknown;
+}
+
 //
 // Fastify Plugin
 //
@@ -42,20 +53,23 @@ const auditRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /api/audit-logs
   //
   fastify.get('/', async (req: FastifyRequest<{ Querystring: ListQuery }>, reply) => {
+    const db = fastify.mongo.db;
+    if (!db) {
+      return reply.code(500).send({ error: 'Database not initialized' });
+    }
+
     const query = listQuerySchema.parse(req.query);
 
-    const filters: Record<string, unknown> = {};
+    const filters: AuditFilters = {};
     if (query.type) filters.type = query.type;
     if (query.actorId) filters['actor._id'] = query.actorId;
 
     if (query.startDate || query.endDate) {
       filters.createdAt = {};
-      if (query.startDate) (filters.createdAt as any).$gte = new Date(query.startDate);
-      if (query.endDate) (filters.createdAt as any).$lte = new Date(query.endDate);
+      if (query.startDate) filters.createdAt.$gte = new Date(query.startDate);
+      if (query.endDate) filters.createdAt.$lte = new Date(query.endDate);
     }
 
-    // pass the Mongo Db instance from fastify (fastify-mongodb)
-    const db = (fastify.mongo as any).db;
     const logs = await fetchLogsFromDb(db, filters, query.limit);
     const parsed = auditLogListSchema.parse(logs);
 
@@ -66,9 +80,13 @@ const auditRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /api/audit-logs
   //
   fastify.post('/', async (req: FastifyRequest<{ Body: CreateAuditInput }>, reply) => {
+    const db = fastify.mongo.db;
+    if (!db) {
+      return reply.code(500).send({ error: 'Database not initialized' });
+    }
+
     const input = createAuditLogInputSchema.parse(req.body);
 
-    const db = (fastify.mongo as any).db;
     const inserted = await insertLogIntoDb(db, input);
     const parsed = auditLogSchema.parse(inserted);
 
@@ -79,9 +97,13 @@ const auditRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /api/audit-logs/:id
   //
   fastify.get('/:id', async (req: FastifyRequest<{ Params: { id: string } }>, reply) => {
+    const db = fastify.mongo.db;
+    if (!db) {
+      return reply.code(500).send({ error: 'Database not initialized' });
+    }
+
     const validatedId = objectIdSchema.parse(req.params.id);
 
-    const db = (fastify.mongo as any).db;
     const log = await getAuditLogById(db, validatedId);
 
     if (!log) {
@@ -96,16 +118,21 @@ const auditRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/audit-logs
   //
   fastify.delete('/', async (req: FastifyRequest<{ Querystring: ListQuery }>, reply) => {
+    const db = fastify.mongo.db;
+    if (!db) {
+      return reply.code(500).send({ error: 'Database not initialized' });
+    }
+
     const query = listQuerySchema.parse(req.query);
 
-    const filters: Record<string, unknown> = {};
+    const filters: AuditFilters = {};
     if (query.type) filters.type = query.type;
     if (query.actorId) filters['actor._id'] = query.actorId;
 
     if (query.startDate || query.endDate) {
       filters.createdAt = {};
-      if (query.startDate) (filters.createdAt as any).$gte = new Date(query.startDate);
-      if (query.endDate) (filters.createdAt as any).$lte = new Date(query.endDate);
+      if (query.startDate) filters.createdAt.$gte = new Date(query.startDate);
+      if (query.endDate) filters.createdAt.$lte = new Date(query.endDate);
     }
 
     const hasAnyFilter = Object.keys(filters).length > 0;
@@ -117,7 +144,6 @@ const auditRoutes: FastifyPluginAsync = async (fastify) => {
       });
     }
 
-    const db = (fastify.mongo as any).db;
     const result = await deleteAllLogsFromDb(db, filters);
     return reply.status(OK).send({ deletedCount: result.deletedCount });
   });
@@ -126,9 +152,13 @@ const auditRoutes: FastifyPluginAsync = async (fastify) => {
   // DELETE /api/audit-logs/:id
   //
   fastify.delete('/:id', async (req: FastifyRequest<{ Params: { id: string } }>, reply) => {
+    const db = fastify.mongo.db;
+    if (!db) {
+      return reply.code(500).send({ error: 'Database not initialized' });
+    }
+
     const validatedId = objectIdSchema.parse(req.params.id);
 
-    const db = (fastify.mongo as any).db;
     const deleted = await deleteAuditLogById(db, validatedId);
 
     if (!deleted) {
