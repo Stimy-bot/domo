@@ -6,8 +6,8 @@
     "moduleResolution": "Nodenext",
     "jsx": "react-jsx",
     "types": ["vitest/globals", "vitest/importMeta", "vite/client", "node"],
-    "outDir": "../../../dist/libs/shared/config",
-    "tsBuildInfoFile": "../../../dist/libs/shared/config.tsbuildinfo"
+    "outDir": "../../../dist/libs/shared/config-spec",
+    "tsBuildInfoFile": "../../../dist/libs/shared/config/tsconfig.spec.tsbuildinfo"
   },
   "include": [
     "vite.config.ts",

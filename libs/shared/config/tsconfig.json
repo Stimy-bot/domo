@@ -1,13 +1,15 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
+    "rootDir": ".",
     "composite": true,
     "declaration": true,
     "declarationMap": true,
     "outDir": "../../../dist/libs/shared/config",
-    "tsBuildInfoFile": "../../../dist/libs/shared/config.tsbuildinfo"
+    "tsBuildInfoFile": "../../../dist/libs/shared/config/tsconfig.tsbuildinfo"
   },
-  "include": ["src/**/*", "src/**/*.ts", "src/**/*.tsx", "src/index.ts"],
+  "files": [],
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
   "exclude": ["node_modules", "**/*.spec.ts", "**/*.spec.tsx", "**/*.test.ts", "**/*.test.tsx"],
   "references": [
     {
