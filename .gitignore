@@ -110,3 +110,4 @@ __pycache__/
 **/bin/
 **/obj/
 /artifacts/
+env.txt
