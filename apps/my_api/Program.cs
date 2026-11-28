@@ -1,3 +1,4 @@
+// apps/my_api/Program.cs
 using DotNetEnv;
 using System.Security.Claims;
 using System.Text.Json;
@@ -10,14 +11,25 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using Scalar.AspNetCore;
 
+Env.TraversePath().Load();
+
 // 1. Declare builder first so it can be used for configuration and services
 var builder = WebApplication.CreateBuilder(args);
 
-// 2. Load environment variables from the solution root
+// 2. Fail fast if MongoDB Atlas config is missing or empty
+var mongoUri = builder.Configuration["MongoDB:ConnectionString"];
+if (string.IsNullOrWhiteSpace(mongoUri))
+    throw new InvalidOperationException("MongoDB:ConnectionString is missing or empty in .env");
+
+var dbName = builder.Configuration["MongoDB:DatabaseName"];
+if (string.IsNullOrWhiteSpace(dbName))
+    throw new InvalidOperationException("MongoDB:DatabaseName is missing or empty in .env");
+
+// 3. Load environment variables from the solution root
 Env.Load(Path.Combine(Directory.GetCurrentDirectory(), "../../.env"));
 builder.Configuration.AddEnvironmentVariables();
 
-// 3. Define CORS Policy for your local frontends (with AllowCredentials for auth cookies)
+// 4. Define CORS Policy for your local frontends (with AllowCredentials for auth cookies)
 var AllowLocalFrontend = "_allowLocalFrontend";
 builder.Services.AddCors(options =>
 {
@@ -35,16 +47,16 @@ builder.Services.AddCors(options =>
         });
 });
 
-// 4. Serialize MongoDB ObjectId cleanly as a 24-character hex string
+// 5. Serialize MongoDB ObjectId cleanly as a 24-character hex string
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new ObjectIdJsonConverter());
 });
 
-// 5. Register TodoDb as a singleton
+// 6. Register TodoDb as a singleton
 builder.Services.AddSingleton<TodoDb>();
 
-// 6. Configure Cookie Authentication & Authorization
+// 7. Configure Cookie Authentication & Authorization
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -62,6 +74,14 @@ builder.Services.AddOpenApi();
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+
+// Verify MongoDB Atlas connection on startup
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<TodoDb>();
+    await db.Todos.Database.RunCommandAsync((Command<BsonDocument>)"{ping:1}");
+    Console.WriteLine("✅ Connected to MongoDB Atlas!");
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -105,7 +125,7 @@ static async Task SignInUserAsync(HttpContext ctx, AppUser user)
 }
 
 // ==========================================
-// 7. AUTHENTICATION ENDPOINTS (/api/auth)
+// 8. AUTHENTICATION ENDPOINTS (/api/auth)
 // ==========================================
 var authGroup = app.MapGroup("/api/auth").WithTags("Auth");
 
@@ -181,8 +201,34 @@ authGroup.MapGet("/me", async (ClaimsPrincipal principal, TodoDb db) =>
     });
 });
 
+
 // ==========================================
-// 8. USER-SCOPED TODOS ENDPOINTS (/api/todos)
+// 9. USER-SCOPED USERS ENDPOINTS (/api/users)
+// ==========================================
+var usersGroup = app.MapGroup("/api/users")
+    .WithTags("Users")
+    .RequireAuthorization();
+
+usersGroup.MapGet("/", async (ClaimsPrincipal principal, TodoDb db) =>
+{
+var users = await db.Users
+        .Find(_ => true) // Matches all users in the collection
+        .ToListAsync();
+
+    var result = users.Select(user => new
+    {
+        id = user.Id,
+        fullName = user.FullName,
+        email = user.Email,
+        role = user.Role
+    });
+
+    return Results.Ok(result);
+});
+
+
+// ==========================================
+// 10. USER-SCOPED TODOS ENDPOINTS (/api/todos)
 // ==========================================
 var todosGroup = app.MapGroup("/api/todos")
     .WithTags("Todos")
@@ -248,7 +294,7 @@ todosGroup.MapDelete("/{id}", async Task<Results<NoContent, NotFound, BadRequest
 .WithName("DeleteTodo");
 
 // ==========================================
-// 9. USER-SCOPED CONTACTS ENDPOINTS (/api/contacts)
+// 11. USER-SCOPED CONTACTS ENDPOINTS (/api/contacts)
 // ==========================================
 var contactsGroup = app.MapGroup("/api/contacts")
     .WithTags("Contacts")

@@ -22,6 +22,9 @@
       "path": "../firebase"
     },
     {
+      "path": "../config"
+    },
+    {
       "path": "../types"
     },
     {
@@ -31,10 +34,10 @@
       "path": "../schemas"
     },
     {
-      "path": "../client"
+      "path": "../constants"
     },
     {
-      "path": "../constants"
+      "path": "../client"
     }
   ]
 }

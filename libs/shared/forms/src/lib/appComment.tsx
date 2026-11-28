@@ -36,7 +36,7 @@ function AppComment() {
     value: CommentFormValues;
   }): Promise<SubmissionResult> => {
     try {
-      const response = await API.post<any, ApiResponse>('/sendMail', value);
+      const response = await API.post<CommentFormValues, ApiResponse>('/sendMail', value);
 
       // API client already returns response.data
       return {
@@ -44,12 +44,15 @@ function AppComment() {
         message: response.message || 'Message sent successfully!',
         redirect: '/thank-you',
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Submission error:', err);
       return {
         success: false,
         // If backend sends a specific error (like "Unverified domain"), show it!
-        message: err.message || 'Something went wrong. Please try again.',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Something went wrong. Please try again.',
       };
     }
   };
@@ -59,7 +62,7 @@ function AppComment() {
       name: 'fullName',
       label: 'Full Name',
       placeholder: 'Enter Full Name',
-      component: TextInput as React.ComponentType<any>,
+      component: TextInput,
       validators: {
         onChangeAsyncDebounceMs: 500,
         onChange: ({ value }: { value: string }) => {
@@ -86,7 +89,7 @@ function AppComment() {
       name: 'comment',
       label: 'Comment',
       placeholder: 'Enter Comment',
-      component: TextArea as React.ComponentType<any>,
+      component: TextArea,
       props: {
         rows: 5,
       },
@@ -100,20 +103,17 @@ function AppComment() {
 
   return (
     <MainLayout>
-      <div className='dark:bg-dark-hard w-full max-w-2xl min-h-full py-20 px-4 mx-auto'>
-        <div className='dark:bg-dark-hard rounded-lg  md:shadow-2xl bg-white dark:bg-dark-bg'>
-          <main className='dark:bg-dark-hard '>
-            <h2 className='font-roboto text-3xl md:text-4xl font-bold text-center text-dark-hard mb-6 md:mb-8 dark:text-dark-light'>
+    <div className='container md:w-150 mx-auto py-20'>
+        <div className='w-full m-w-sm mx-auto'>
+          <h2 className='font-roboto text-4xl font-bold text-center text-dark-hard dark:text-dark-light'>
               Leave a Comment
             </h2>
-
             <FormFactory
               formOptions={commentFormOptions}
               fieldsConfig={commentFieldsConfig}
               onValidSubmit={handleCommentSubmit}
               submitButtonText={'Submit Comment'}
             />
-          </main>
         </div>
       </div>
     </MainLayout>

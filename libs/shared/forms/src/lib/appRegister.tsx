@@ -221,7 +221,7 @@ function AppRegister() {
     <MainLayout>
       <section className='container h-full md:w-150 w-full mx-auto px-5 py-20'>
         <div className='w-full h-full mx-auto'>
-          <h2 className='font-roboto text-4xl font-bold text-center text-dark-hard dark:text-#5a7184'>
+          <h2 className='font-roboto text-4xl font-bold text-center text-dark-hard dark:text-dark-light'>
             {step === 'register' ? 'Create an account' : 'Verify your phone'}
           </h2>
           <div className='p-8 rounded-lg border-solid border-dark-light shadow-2xl pt-10'>

@@ -13,6 +13,9 @@
       "path": "../firebase/tsconfig.lib.json"
     },
     {
+      "path": "../config/tsconfig.lib.json"
+    },
+    {
       "path": "../types/tsconfig.lib.json"
     },
     {
@@ -22,10 +25,10 @@
       "path": "../schemas/tsconfig.lib.json"
     },
     {
-      "path": "../client/tsconfig.lib.json"
+      "path": "../constants/tsconfig.lib.json"
     },
     {
-      "path": "../constants/tsconfig.lib.json"
+      "path": "../client/tsconfig.lib.json"
     }
   ]
 }

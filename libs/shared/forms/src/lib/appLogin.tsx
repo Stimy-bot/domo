@@ -1,5 +1,4 @@
 // libs/shared/forms/src/lib/appLogin.tsx
-
 import { login } from '@domo/client';
 import { emailRegex, pwRegex } from '@domo/constants';
 import {
@@ -36,7 +35,7 @@ function AppLogin() {
   const { mutateAsync: loginAsync } = useMutation<LoginResponse, Error, LoginFormValues>({
     mutationFn: async (variables) => {
       const response = await login(variables);
-      return (response as any).data;
+      return (response as { data: LoginResponse }).data;
     },
   });
 
@@ -65,10 +64,10 @@ function AppLogin() {
         message: 'You signed in successfully',
         redirect: '/',
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       // ERROR CASE: This catches the 400 Bad Request
       // Your API client rejects with { status, message, ... }
-      const errorMessage = error.message || 'Invalid email or password';
+      const errorMessage = (error as { message: string }).message || 'Invalid email or password';
 
       return {
         success: false,

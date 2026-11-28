@@ -1,3 +1,4 @@
+// apps/my_api/TodoDb.cs
 using MongoDB.Bson;
 using MongoDB.Driver;
 
@@ -9,10 +10,13 @@ public class TodoDb
 
     public TodoDb(IConfiguration config)
     {
-        var conn = config.GetConnectionString("MongoDb") ?? "mongodb://localhost:27017";
-        var client = new MongoClient(conn);
-        var database = client.GetDatabase("MyApiDb");
-
+            // Reads MongoDB__ConnectionString from .env (or ConnectionStrings__MongoDB if used).
+        var conn = config["MongoDB:ConnectionString"]
+        ?? config.GetConnectionString("MongoDB")
+        ?? throw new InvalidOperationException("MongoDB connection string is missing from configuration.");
+            var dbname = config["MongoDB:DatabaseName"] ?? "_api_db";
+            var client = new MongoClient(conn);
+            var database = client.GetDatabase(dbname);
         Todos = database.GetCollection<Todo>("todos");
         Contacts = database.GetCollection<Contact>("contacts");
         Users = database.GetCollection<AppUser>("users");
@@ -22,9 +26,25 @@ public class TodoDb
 public class AppUser
 {
     public ObjectId Id { get; set; }
+    public string FirstName { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
+    public string City { get; set; } = string.Empty;
+    public string State { get; set; } = string.Empty;
+    public string ZipCode { get; set; } = string.Empty;
+    public string Country { get; set; } = string.Empty;
+    public string Gender { get; set; } = string.Empty;
+    public string ProfilePictureUrl { get; set; } = string.Empty;
+    public string Bio { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public bool IsActive { get; set; } = true;
+    public bool IsEmailVerified { get; set; } = false;
+    public bool IsPhoneVerified { get; set; } = false;
     public List<string> Role { get; set; } = ["user"];
 }
 

@@ -40,7 +40,8 @@ export default defineConfig({
     proxy: {
       "/api": {
         // CRITICAL: Point to 'backend' service for Docker-to-Docker talk
-        target: process.env.VITE_API_TARGET || "http://localhost:5000",        changeOrigin: true,
+        target: "http://localhost:5000",
+        changeOrigin: true,
         secure: false,
       },
     },

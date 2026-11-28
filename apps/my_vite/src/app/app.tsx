@@ -10,6 +10,7 @@ import { Home } from "../pages/Home";
 import { Login } from "../pages/Login";
 import { NotFound } from "../pages/NotFound";
 import { Register } from "../pages/Register";
+import { Dashboard } from "../pages/Dashboard";
 
 function AppShell() {
   return (
@@ -43,6 +44,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route index element={<Home />} />
           <Route path="contact" element={<Contact />} />
+          <Route path="dashboard" element={<Dashboard />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFound />} />

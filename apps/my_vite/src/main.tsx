@@ -1,5 +1,4 @@
 // apps/my_vite/src/main.tsx
-
 import { ToastProvider } from '@domo/context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
@@ -18,7 +17,12 @@ if (!rootElement) {
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    <BrowserRouter>
+<BrowserRouter
+      future={{
+        v7_startTransition: true,
+        v7_relativeSplatPath: true
+      }}
+    >
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <App />
