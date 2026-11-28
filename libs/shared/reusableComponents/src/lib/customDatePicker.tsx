@@ -13,7 +13,7 @@ const CustomDateInput = React.forwardRef<HTMLInputElement, React.ComponentPropsW
       {...props}
       ref={ref}
       type='text'
-      className={cn('custom-class', 'additional-class', 'w-full', 'mt-1', className)}
+      className={cn('custom-class', 'additional-class', 'w-full', 'mt-1', 'dark:text-dark-light', className)}
     />
   ),
 );

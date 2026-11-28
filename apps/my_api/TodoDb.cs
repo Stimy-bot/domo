@@ -40,6 +40,7 @@ public class AppUser
     public string Gender { get; set; } = string.Empty;
     public string ProfilePictureUrl { get; set; } = string.Empty;
     public string Bio { get; set; } = string.Empty;
+    public DateTime? BirthDate { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public bool IsActive { get; set; } = true;

@@ -39,7 +39,7 @@ const SelectInput: React.FC<SelectInputProps> = ({
   const displayValue = Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
   return (
     <div className='py-4'>
-      <label htmlFor={name} className='block font-semibold mb-2'>
+      <label htmlFor={name} className='block font-semibold mb-2 dark:text-dark-light'>
         {label}
       </label>
       <select
@@ -48,7 +48,7 @@ const SelectInput: React.FC<SelectInputProps> = ({
         value={displayValue}
         onBlur={handleBlur}
         onChange={(e) => handleChange(e.target.value)}
-        className=''
+        className='dark:text-dark-light'
       >
         <option value='' disabled>
           {placeholder}

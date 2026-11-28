@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Identity;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Scalar.AspNetCore;
+using Resend;
 
 Env.TraversePath().Load();
 
@@ -56,16 +57,34 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 // 6. Register TodoDb as a singleton
 builder.Services.AddSingleton<TodoDb>();
 
-// 7. Configure Cookie Authentication & Authorization
+// 7. Register Resend Client & Notification Service
+builder.Services.AddHttpClient<ResendClient>();
+builder.Services.Configure<ResendClientOptions>(options =>
+{
+    options.ApiToken = builder.Configuration["RESEND_API_KEY"] ?? string.Empty;
+});
+builder.Services.AddTransient<IResend, ResendClient>();
+builder.Services.AddTransient<INotificationService, NotificationService>();
+
+// 8. Configure Cookie Authentication & Authorization
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.Cookie.Name = "MyApi.Auth";
         options.Cookie.HttpOnly = true;
+        options.Cookie.IsEssential = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.Cookie.SameSite = SameSiteMode.Lax;
+        options.ExpireTimeSpan = TimeSpan.FromDays(7);
+        options.SlidingExpiration = true;
         options.Events.OnRedirectToLogin = ctx =>
         {
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = ctx =>
+        {
+            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
         };
     });
@@ -93,7 +112,7 @@ if (app.Environment.IsDevelopment())
         options.Theme = ScalarTheme.DeepSpace;
         options.DefaultHttpClient = new(ScalarTarget.CSharp, ScalarClient.HttpClient);
         options.CustomCss = "";
-        options.ShowSidebar =true;
+        options.ShowSidebar = true;
     });
 }
 
@@ -125,7 +144,7 @@ static async Task SignInUserAsync(HttpContext ctx, AppUser user)
 }
 
 // ==========================================
-// 8. AUTHENTICATION ENDPOINTS (/api/auth)
+// 9. AUTHENTICATION ENDPOINTS (/api/auth)
 // ==========================================
 var authGroup = app.MapGroup("/api/auth").WithTags("Auth");
 
@@ -139,13 +158,33 @@ authGroup.MapPost("/register", async (RegisterRequest req, TodoDb db, HttpContex
     if (existing is not null)
         return Results.Conflict(new { message = "Email already registered." });
 
+    var firstName = req.FirstName?.Trim() ?? string.Empty;
+    var lastName = req.LastName?.Trim() ?? string.Empty;
+    var fullName = $"{firstName} {lastName}".Trim();
+    if (string.IsNullOrEmpty(fullName))
+        fullName = normalizedEmail;
+
+    // Parse birthDate safely once
+    DateTime? birthDate = null;
+    if (!string.IsNullOrWhiteSpace(req.BirthDate) && DateTime.TryParse(req.BirthDate, out var dt))
+    {
+        birthDate = dt;
+    }
+
     var newUser = new AppUser
     {
         Id = ObjectId.GenerateNewId(),
-        FullName = req.FullName.Trim(),
+        FirstName = firstName,
+        LastName = lastName,
+        FullName = fullName,
         Email = normalizedEmail,
+        Phone = req.Phone ?? string.Empty,
+        Gender = req.Gender ?? string.Empty,
+        Bio = req.Bio ?? string.Empty,
+        BirthDate = birthDate,
         Role = ["user"]
     };
+
     newUser.PasswordHash = passwordHasher.HashPassword(newUser, req.Password);
     await db.Users.InsertOneAsync(newUser);
 
@@ -203,7 +242,7 @@ authGroup.MapGet("/me", async (ClaimsPrincipal principal, TodoDb db) =>
 
 
 // ==========================================
-// 9. USER-SCOPED USERS ENDPOINTS (/api/users)
+// 10. USER-SCOPED USERS ENDPOINTS (/api/users)
 // ==========================================
 var usersGroup = app.MapGroup("/api/users")
     .WithTags("Users")
@@ -211,9 +250,9 @@ var usersGroup = app.MapGroup("/api/users")
 
 usersGroup.MapGet("/", async (ClaimsPrincipal principal, TodoDb db) =>
 {
-var users = await db.Users
-        .Find(_ => true) // Matches all users in the collection
-        .ToListAsync();
+    var users = await db.Users
+            .Find(_ => true) // Matches all users in the collection
+            .ToListAsync();
 
     var result = users.Select(user => new
     {
@@ -228,7 +267,7 @@ var users = await db.Users
 
 
 // ==========================================
-// 10. USER-SCOPED TODOS ENDPOINTS (/api/todos)
+// 11. USER-SCOPED TODOS ENDPOINTS (/api/todos)
 // ==========================================
 var todosGroup = app.MapGroup("/api/todos")
     .WithTags("Todos")
@@ -294,7 +333,7 @@ todosGroup.MapDelete("/{id}", async Task<Results<NoContent, NotFound, BadRequest
 .WithName("DeleteTodo");
 
 // ==========================================
-// 11. USER-SCOPED CONTACTS ENDPOINTS (/api/contacts)
+// 12. USER-SCOPED CONTACTS ENDPOINTS (/api/contacts)
 // ==========================================
 var contactsGroup = app.MapGroup("/api/contacts")
     .WithTags("Contacts")
@@ -368,7 +407,17 @@ contactsGroup.MapDelete("/{id}", async Task<Results<NoContent, NotFound, BadRequ
 app.Run();
 
 // Auth Request DTOs
-public record RegisterRequest(string FullName, string Email, string Password);
+public record RegisterRequest(
+    string FirstName,
+    string LastName,
+    string Email,
+    string Password,
+    string? ConfirmPassword,
+    string? Phone,
+    string? Bio,
+    string? Gender,
+    string? BirthDate
+);
 public record LoginRequest(string Email, string Password);
 
 // Custom JSON Converter so ObjectId outputs as "6735..." instead of an internal BSON object
