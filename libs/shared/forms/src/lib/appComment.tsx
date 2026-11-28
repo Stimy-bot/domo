@@ -42,7 +42,7 @@ function AppComment() {
       return {
         success: true,
         message: response.message || 'Message sent successfully!',
-        redirect: '/thank-you',
+        redirect: '/thankYou',
       };
     } catch (err: unknown) {
       console.error('Submission error:', err);

@@ -21,7 +21,7 @@
           "{options.outputPath}"
         ],
         "options": {
-          "outputPath": "tools/tailwind-sync-plugin/dist",
+          "outputPath": "dist/tools/tailwind-sync-plugin",
           "main": "tools/tailwind-sync-plugin/src/index.ts",
           "tsConfig": "tools/tailwind-sync-plugin/tsconfig.lib.json",
           "rootDir": "tools/tailwind-sync-plugin/src",

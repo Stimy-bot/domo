@@ -11,6 +11,8 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using Scalar.AspNetCore;
 using Resend;
+using Twilio.Clients;
+using Twilio.Rest.Api.V2010.Account;
 
 Env.TraversePath().Load();
 
@@ -65,7 +67,17 @@ builder.Services.Configure<ResendClientOptions>(options =>
 });
 builder.Services.AddTransient<IResend, ResendClient>();
 builder.Services.AddTransient<INotificationService, NotificationService>();
+builder.Services.AddSingleton<ITwilioRestClient>(serviceProvider =>
+{
+    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+    var accountSid = configuration["TWILIO_ACCOUNT_SID"] ?? configuration["Twilio:AccountSid"];
+    var authToken = configuration["TWILIO_AUTH_TOKEN"] ?? configuration["Twilio:AuthToken"];
 
+    if (string.IsNullOrWhiteSpace(accountSid) || string.IsNullOrWhiteSpace(authToken))
+        throw new InvalidOperationException("Twilio account SID and auth token are not configured.");
+
+    return new TwilioRestClient(accountSid, authToken);
+});
 // 8. Configure Cookie Authentication & Authorization
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -404,6 +416,83 @@ contactsGroup.MapDelete("/{id}", async Task<Results<NoContent, NotFound, BadRequ
 })
 .WithName("DeleteContact");
 
+// ==========================================
+// 13. MAIL / COMMUNICATION ENDPOINTS (/api)
+// ==========================================
+var mailGroup = app.MapGroup("/api")
+    .WithTags("Mail");
+
+mailGroup.MapPost("/sendMail", async (MailRequest req, INotificationService notifications) =>
+{
+    if (string.IsNullOrWhiteSpace(req.Email) && string.IsNullOrWhiteSpace(req.To))
+        return Results.BadRequest(new { message = "Recipient email is required." });
+
+    var recipient = req.Email ?? req.To!;
+    var subject = req.Subject ?? "New Message from Domo App";
+    var body = req.Message ?? req.Body ?? "<p>You have received a new comment or form submission.</p>";
+
+    try
+    {
+        await notifications.SendEmailAsync(recipient, subject, body);
+        return Results.Ok(new { success = true, message = "Email sent successfully." });
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem($"Failed to send email: {ex.Message}");
+    }
+});
+
+// ==========================================
+// 14. SMS / COMMUNICATION ENDPOINTS (/api/sms)
+// ==========================================
+var smsGroup = app.MapGroup("/api/sms")
+    .WithTags("SMS");
+
+// A. Protected endpoint for sending texts from your app UI
+smsGroup.MapPost("/send", async (SendSmsRequest req, IConfiguration config, ITwilioRestClient twilioClient) =>
+{
+    if (string.IsNullOrWhiteSpace(req.To) || string.IsNullOrWhiteSpace(req.Message))
+        return Results.BadRequest(new { message = "Recipient phone number and message are required." });
+
+    var fromNumber = config["TWILIO_PHONE_NUMBER"] ?? config["Twilio:PhoneNumber"];
+    if (string.IsNullOrWhiteSpace(fromNumber))
+        return Results.Problem("Twilio phone number is not configured.");
+
+    try
+    {
+        var message = await MessageResource.CreateAsync(
+            to: new Twilio.Types.PhoneNumber(req.To),
+            from: new Twilio.Types.PhoneNumber(fromNumber),
+            body: req.Message,
+            client: twilioClient
+        );
+
+        return Results.Ok(new
+        {
+            success = true,
+            sid = message.Sid,
+            status = message.Status.ToString()
+        });
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem($"Failed to send SMS: {ex.Message}");
+    }
+}).RequireAuthorization(); // Keep only the send endpoint protected
+
+// B. Public webhook endpoint for receiving incoming texts from Twilio
+smsGroup.MapPost("/incoming", async (HttpContext ctx, TodoDb db) =>
+{
+    var form = await ctx.Request.ReadFormAsync();
+    var from = form["From"];
+    var body = form["Body"];
+
+    // Process incoming text message here (e.g., save to MongoDB database)
+
+    var twimlResponse = "<Response><Message>Thanks for your message!</Message></Response>";
+    return Results.Content(twimlResponse, "application/xml");
+});
+
 app.Run();
 
 // Auth Request DTOs
@@ -434,3 +523,16 @@ public sealed class ObjectIdJsonConverter : JsonConverter<ObjectId>
         writer.WriteStringValue(value.ToString());
     }
 }
+
+public record MailRequest(
+    string? Email,
+    string? To,
+    string? Subject,
+    string? Message,
+    string? Body
+);
+
+public record SendSmsRequest(
+    string To,
+    string Message
+);

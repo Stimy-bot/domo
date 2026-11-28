@@ -73,7 +73,7 @@ function AppQuote() {
       return {
         success: true,
         message: response.message || 'Message sent successfully!',
-        redirect: '/thank-you',
+        redirect: '/thankYou',
       };
     } catch (err: any) {
       console.error('Submission error:', err);
