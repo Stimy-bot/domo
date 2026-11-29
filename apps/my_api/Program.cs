@@ -102,7 +102,10 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 
 builder.Services.AddOpenApi();
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin", "SuperAdmin"));
+});
 
 var app = builder.Build();
 
@@ -151,6 +154,14 @@ static async Task SignInUserAsync(HttpContext ctx, AppUser user)
         new(ClaimTypes.Email, user.Email),
         new(ClaimTypes.Name, user.FullName)
     };
+
+    if  (user.Role is not null )
+    {
+        foreach (var role in user.Role)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, role));
+        }
+    }
     var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
     await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
 }
@@ -176,13 +187,13 @@ authGroup.MapPost("/register", async (RegisterRequest req, TodoDb db, HttpContex
     if (string.IsNullOrEmpty(fullName))
         fullName = normalizedEmail;
 
-    // Parse birthDate safely once
     DateTime? birthDate = null;
     if (!string.IsNullOrWhiteSpace(req.BirthDate) && DateTime.TryParse(req.BirthDate, out var dt))
     {
         birthDate = dt;
     }
 
+    var now = DateTime.UtcNow;
     var newUser = new AppUser
     {
         Id = ObjectId.GenerateNewId(),
@@ -190,11 +201,21 @@ authGroup.MapPost("/register", async (RegisterRequest req, TodoDb db, HttpContex
         LastName = lastName,
         FullName = fullName,
         Email = normalizedEmail,
-        ProfilePictureUrl = req.ProfilePictureUrl ?? string.Empty,
         Phone = req.Phone ?? string.Empty,
+        Address = req.Address ?? string.Empty,
+        City = req.City ?? string.Empty,
+        State = req.State ?? string.Empty,
+        ZipCode = req.ZipCode ?? string.Empty,
+        Country = req.Country ?? string.Empty,
         Gender = req.Gender ?? string.Empty,
         Bio = req.Bio ?? string.Empty,
         BirthDate = birthDate,
+        ProfilePictureUrl = req.ProfilePictureUrl ?? string.Empty,
+        CreatedAt = now,
+        UpdatedAt = now,
+        IsActive = true,
+        IsEmailVerified = false,
+        IsPhoneVerified = false,
         Role = ["user"]
     };
 
@@ -204,7 +225,28 @@ authGroup.MapPost("/register", async (RegisterRequest req, TodoDb db, HttpContex
     await SignInUserAsync(ctx, newUser);
     return Results.Ok(new
     {
-        user = new { id = newUser.Id, fullName = newUser.FullName, email = newUser.Email, role = newUser.Role },
+        user = new
+        {
+            id = newUser.Id,
+            fullName = newUser.FullName,
+            email = newUser.Email,
+            role = newUser.Role,
+            profilePictureUrl = newUser.ProfilePictureUrl,
+            phone = newUser.Phone,
+            address = newUser.Address,
+            city = newUser.City,
+            state = newUser.State,
+            zipCode = newUser.ZipCode,
+            country = newUser.Country,
+            gender = newUser.Gender,
+            bio = newUser.Bio,
+            birthDate = newUser.BirthDate,
+            isActive = newUser.IsActive,
+            isEmailVerified = newUser.IsEmailVerified,
+            isPhoneVerified = newUser.IsPhoneVerified,
+            createdAt = newUser.CreatedAt,
+            updatedAt = newUser.UpdatedAt
+        },
         accessToken = "cookie-session",
         refreshToken = "cookie-session"
     });
@@ -224,7 +266,28 @@ authGroup.MapPost("/login", async (LoginRequest req, TodoDb db, HttpContext ctx)
     await SignInUserAsync(ctx, user);
     return Results.Ok(new
     {
-        user = new { id = user.Id, fullName = user.FullName, email = user.Email, role = user.Role, profilePictureUrl = user.ProfilePictureUrl },
+        user = new
+        {
+            id = user.Id,
+            fullName = user.FullName,
+            email = user.Email,
+            role = user.Role,
+            profilePictureUrl = user.ProfilePictureUrl,
+            phone = user.Phone,
+            address = user.Address,
+            city = user.City,
+            state = user.State,
+            zipCode = user.ZipCode,
+            country = user.Country,
+            gender = user.Gender,
+            bio = user.Bio,
+            birthDate = user.BirthDate,
+            isActive = user.IsActive,
+            isEmailVerified = user.IsEmailVerified,
+            isPhoneVerified = user.IsPhoneVerified,
+            createdAt = user.CreatedAt,
+            updatedAt = user.UpdatedAt
+        },
         accessToken = "cookie-session",
         refreshToken = "cookie-session"
     });
@@ -250,10 +313,23 @@ authGroup.MapGet("/me", async (ClaimsPrincipal principal, TodoDb db) =>
         fullName = user.FullName,
         email = user.Email,
         role = user.Role,
-        profilePictureUrl = user.ProfilePictureUrl
+        profilePictureUrl = user.ProfilePictureUrl,
+        phone = user.Phone,
+        address = user.Address,
+        city = user.City,
+        state = user.State,
+        zipCode = user.ZipCode,
+        country = user.Country,
+        gender = user.Gender,
+        bio = user.Bio,
+        birthDate = user.BirthDate,
+        isActive = user.IsActive,
+        isEmailVerified = user.IsEmailVerified,
+        isPhoneVerified = user.IsPhoneVerified,
+        createdAt = user.CreatedAt,
+        updatedAt = user.UpdatedAt
     });
 });
-
 
 // ==========================================
 // 10. USER-SCOPED USERS ENDPOINTS (/api/users)
@@ -264,22 +340,33 @@ var usersGroup = app.MapGroup("/api/users")
 
 usersGroup.MapGet("/", async (ClaimsPrincipal principal, TodoDb db) =>
 {
-    var users = await db.Users
-            .Find(_ => true) // Matches all users in the collection
-            .ToListAsync();
+    var users = await db.Users.Find(_ => true).ToListAsync();
 
     var result = users.Select(user => new
     {
         id = user.Id,
         fullName = user.FullName,
         email = user.Email,
-         role = user.Role,
+        role = user.Role,
         profilePictureUrl = user.ProfilePictureUrl,
+        phone = user.Phone,
+        address = user.Address,
+        city = user.City,
+        state = user.State,
+        zipCode = user.ZipCode,
+        country = user.Country,
+        gender = user.Gender,
+        bio = user.Bio,
+        birthDate = user.BirthDate,
+        isActive = user.IsActive,
+        isEmailVerified = user.IsEmailVerified,
+        isPhoneVerified = user.IsPhoneVerified,
+        createdAt = user.CreatedAt,
+        updatedAt = user.UpdatedAt
     });
 
     return Results.Ok(result);
 });
-
 
 // ==========================================
 // 11. USER-SCOPED TODOS ENDPOINTS (/api/todos)
@@ -309,10 +396,15 @@ todosGroup.MapGet("/{id}", async Task<Results<Ok<Todo>, NotFound, BadRequest<str
 })
 .WithName("GetTodoById");
 
-todosGroup.MapPost("/", async Task<Created<Todo>> (Todo todo, ClaimsPrincipal principal, TodoDb db) =>
+todosGroup.MapPost("/", async Task<Results<Created<Todo>, BadRequest<string>>> (Todo todo, ClaimsPrincipal principal, TodoDb db) =>
 {
+    if (string.IsNullOrWhiteSpace(todo.Title))
+        return TypedResults.BadRequest("Todo title is required.");
+
     todo.Id = ObjectId.GenerateNewId();
     todo.UserId = GetCurrentUserId(principal);
+    todo.Description = todo.Description?.Trim() ?? string.Empty;
+
     await db.Todos.InsertOneAsync(todo);
     return TypedResults.Created($"/api/todos/{todo.Id}", todo);
 })
@@ -323,9 +415,13 @@ todosGroup.MapPut("/{id}", async Task<Results<NoContent, NotFound, BadRequest<st
     if (!ObjectId.TryParse(id, out var objectId))
         return TypedResults.BadRequest("Invalid Todo ID format.");
 
+    if (string.IsNullOrWhiteSpace(inputTodo.Title))
+        return TypedResults.BadRequest("Todo title is required.");
+
     var userId = GetCurrentUserId(principal);
     inputTodo.Id = objectId;
     inputTodo.UserId = userId;
+    inputTodo.Description = inputTodo.Description?.Trim() ?? string.Empty;
 
     var result = await db.Todos.ReplaceOneAsync(t => t.Id == objectId && t.UserId == userId, inputTodo);
     return result.MatchedCount > 0
@@ -496,6 +592,136 @@ smsGroup.MapPost("/incoming", async (HttpContext ctx, TodoDb db) =>
     return Results.Content(twimlResponse, "application/xml");
 });
 
+// ==========================================
+// 15. USER-SCOPED MARKERS ENDPOINTS (/api/markers)
+// ==========================================
+var markersGroup = app.MapGroup("/api/markers")
+    .WithTags("Markers")
+    .RequireAuthorization();
+
+markersGroup.MapGet("/", async Task<Ok<List<Marker>>> (ClaimsPrincipal principal, TodoDb db) =>
+{
+    var userId = GetCurrentUserId(principal);
+    var markers = await db.Markers.Find(m => m.UserId == userId).ToListAsync();
+
+    // Optional: Seed a default marker if the user has none yet (matching your Fastify stub)
+    if (markers.Count == 0)
+    {
+        var defaultMarker = new Marker
+        {
+            Id = ObjectId.GenerateNewId(),
+            UserId = userId,
+            Name = "First Marker",
+            Position = new MarkerPosition { Lat = 38.885215, Lng = -76.956672 }
+        };
+        await db.Markers.InsertOneAsync(defaultMarker);
+        markers.Add(defaultMarker);
+    }
+
+    return TypedResults.Ok(markers);
+})
+.WithName("GetAllMarkers");
+
+markersGroup.MapGet("/{id}", async Task<Results<Ok<Marker>, NotFound, BadRequest<string>>> (string id, ClaimsPrincipal principal, TodoDb db) =>
+{
+    if (!ObjectId.TryParse(id, out var objectId))
+        return TypedResults.BadRequest("Invalid Marker ID format.");
+
+    var userId = GetCurrentUserId(principal);
+    var marker = await db.Markers.Find(m => m.Id == objectId && m.UserId == userId).FirstOrDefaultAsync();
+    return marker is not null
+        ? TypedResults.Ok(marker)
+        : TypedResults.NotFound();
+})
+.WithName("GetMarkerById");
+
+markersGroup.MapPost("/", async Task<Created<Marker>> (Marker marker, ClaimsPrincipal principal, TodoDb db) =>
+{
+    marker.Id = ObjectId.GenerateNewId();
+    marker.UserId = GetCurrentUserId(principal);
+    await db.Markers.InsertOneAsync(marker);
+    return TypedResults.Created($"/api/markers/{marker.Id}", marker);
+})
+.WithName("CreateMarker");
+
+markersGroup.MapPut("/{id}", async Task<Results<NoContent, NotFound, BadRequest<string>>> (string id, Marker inputMarker, ClaimsPrincipal principal, TodoDb db) =>
+{
+    if (!ObjectId.TryParse(id, out var objectId))
+        return TypedResults.BadRequest("Invalid Marker ID format.");
+
+    var userId = GetCurrentUserId(principal);
+    inputMarker.Id = objectId;
+    inputMarker.UserId = userId;
+
+    var result = await db.Markers.ReplaceOneAsync(m => m.Id == objectId && m.UserId == userId, inputMarker);
+    return result.MatchedCount > 0
+        ? TypedResults.NoContent()
+        : TypedResults.NotFound();
+})
+.WithName("UpdateMarker");
+
+markersGroup.MapDelete("/{id}", async Task<Results<NoContent, NotFound, BadRequest<string>>> (string id, ClaimsPrincipal principal, TodoDb db) =>
+{
+    if (!ObjectId.TryParse(id, out var objectId))
+        return TypedResults.BadRequest("Invalid Marker ID format.");
+
+    var userId = GetCurrentUserId(principal);
+    var result = await db.Markers.DeleteOneAsync(m => m.Id == objectId && m.UserId == userId);
+    return result.DeletedCount > 0
+        ? TypedResults.NoContent()
+        : TypedResults.NotFound();
+})
+.WithName("DeleteMarker");
+
+// ==========================================
+// 16. ADMIN USERS & CASCADE DELETE (/api/admin/users)
+// ==========================================
+var adminUsersGroup = app.MapGroup("/api/admin/users")
+    .WithTags("Admin")
+    .RequireAuthorization("AdminOnly"); 
+
+adminUsersGroup.MapGet("/", async (ClaimsPrincipal principal, TodoDb db) =>
+{
+    var users = await db.Users.Find(_ => true).ToListAsync();
+    var result = users.Select(u => new
+    {
+        id = u.Id,
+        fullName = u.FullName,
+        email = u.Email,
+        role = u.Role,
+        isActive = u.IsActive,
+        createdAt = u.CreatedAt
+    });
+    return Results.Ok(result);
+});
+
+adminUsersGroup.MapDelete("/{id}", async Task<Results<NoContent, NotFound, BadRequest<string>>> (string id, ClaimsPrincipal principal, TodoDb db) =>
+{
+    if (!ObjectId.TryParse(id, out var targetUserId))
+        return TypedResults.BadRequest("Invalid User ID format.");
+
+    // Prevent admin from deleting themselves
+    var currentUserId = GetCurrentUserId(principal);
+    if (currentUserId == targetUserId)
+        return TypedResults.BadRequest("You cannot delete your own admin account.");
+
+    // Verify user exists
+    var user = await db.Users.Find(u => u.Id == targetUserId).FirstOrDefaultAsync();
+    if (user is null)
+        return TypedResults.NotFound();
+
+    // Perform cascade deletion across all associated collections
+    await db.Todos.DeleteManyAsync(t => t.UserId == targetUserId);
+    await db.Contacts.DeleteManyAsync(c => c.UserId == targetUserId);
+    await db.Markers.DeleteManyAsync(m => m.UserId == targetUserId);
+
+    var deleteResult = await db.Users.DeleteOneAsync(u => u.Id == targetUserId);
+
+    return deleteResult.DeletedCount > 0
+        ? TypedResults.NoContent()
+        : TypedResults.NotFound();
+});
+
 app.Run();
 
 // Auth Request DTOs
@@ -504,13 +730,17 @@ public record RegisterRequest(
     string LastName,
     string Email,
     string Password,
-    string? Role,
-    string? ProfilePictureUrl,
     string? ConfirmPassword,
     string? Phone,
+    string? Address,
+    string? City,
+    string? State,
+    string? ZipCode,
+    string? Country,
     string? Bio,
     string? Gender,
-    string? BirthDate
+    string? BirthDate,
+    string? ProfilePictureUrl
 );
 public record LoginRequest(string Email, string Password);
 

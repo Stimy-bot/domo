@@ -7,6 +7,7 @@ public class TodoDb
     public IMongoCollection<Todo> Todos { get; }
     public IMongoCollection<Contact> Contacts { get; }
     public IMongoCollection<AppUser> Users { get; }
+    public IMongoCollection<Marker> Markers { get; }
 
     public TodoDb(IConfiguration config)
     {
@@ -20,6 +21,7 @@ public class TodoDb
         Todos = database.GetCollection<Todo>("todos");
         Contacts = database.GetCollection<Contact>("contacts");
         Users = database.GetCollection<AppUser>("users");
+        Markers = database.GetCollection<Marker>("markers");
     }
 }
 
@@ -54,6 +56,7 @@ public class Todo
     public ObjectId Id { get; set; }
     public ObjectId UserId { get; set; }
     public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
     public bool IsComplete { get; set; }
 }
 
@@ -66,4 +69,18 @@ public class Contact
     public string Email { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
     public string Category { get; set; } = "General";
+}
+
+public class Marker
+{
+    public ObjectId Id { get; set; }
+    public ObjectId UserId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public MarkerPosition Position { get; set; } = new();
+}
+
+public class MarkerPosition
+{
+    public double Lat { get; set; }
+    public double Lng { get; set; }
 }

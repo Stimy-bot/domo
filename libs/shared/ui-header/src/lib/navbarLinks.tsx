@@ -1,9 +1,11 @@
 // libs/shared/ui-header/src/lib/navbarLinks.tsx
 export const ROUTES = {
   ABOUT: "/about",
+  AdminUsers: "/adminUsers",
   CONTACT: "/contact",
   CONTACTS: "/contacts",
   //PROJECTS: '/projects',
+  TODOS: '/todos',
   COMMENTS: "/comment",
   REGISTER: "/register",
   //QUOTES: '/quote',
@@ -31,7 +33,14 @@ export interface NavLink {
 
 export const navbarLinks: NavLink[] = [
   // Authenticated
-  { title: "About", link: ROUTES.ABOUT, role: ["user", "admin", "superAdmin"] },
+  { title: "About",
+    link: ROUTES.ABOUT,
+    role: ["user", "admin", "superAdmin"]
+   },
+   { title: "AdminUsers",
+    link: ROUTES.AdminUsers,
+    role: ["user", "admin", "superAdmin"]
+  },
   {
     title: "Contact",
     link: ROUTES.CONTACT,
@@ -50,6 +59,11 @@ export const navbarLinks: NavLink[] = [
   {
     title: "Dashboard",
     link: ROUTES.DASHBOARD,
+    role: ["user", "admin", "superAdmin"],
+  },
+   {
+    title: "Todos",
+    link: ROUTES.TODOS,
     role: ["user", "admin", "superAdmin"],
   },
   // {

@@ -7,16 +7,20 @@ import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 
 import { api } from "../lib/api";
 import { setNavigate } from "../lib/navigation";
-import { About } from "../pages/About";
-import { Comment } from "../pages/Comment";
-import { Contact } from "../pages/Contact";
-import { Dashboard } from "../pages/Dashboard";
-import { Home } from "../pages/Home";
-import { Login } from "../pages/Login";
-import { NotFound } from "../pages/NotFound";
-import { Register } from "../pages/Register";
-import { ThankYou } from "../pages/ThankYou";
-import { Contacts } from "../pages/Contacts";
+import {
+  AdminUsers,
+  About,
+  Comment,
+  Contact,
+  Contacts,
+  Dashboard,
+  Home,
+  Login,
+  NotFound,
+  Register,
+  ThankYou,
+  Todos,
+} from "../pages/index";
 
 function RouterInitializer() {
   const navigateFn = useNavigate();
@@ -96,8 +100,10 @@ export default function App() {
           <Route path="thankYou" element={<ThankYou />} />
           <Route element={<ProtectedRoute />}>
             <Route index element={<Home />} />
+               <Route path="adminUsers" element={<AdminUsers />} />
             <Route path="contact" element={<Contact />} />
-             <Route path="contacts" element={<Contacts />} />
+            <Route path="contacts" element={<Contacts />} />
+            <Route path="todos" element={<Todos />} />
             <Route path="dashboard" element={<Dashboard />} />
           </Route>
         </Route>
