@@ -2,6 +2,7 @@ export * from './lib/appAssert';
 export * from './lib/cn';
 export * from './lib/cookies';
 export * from './lib/date';
+export * from './lib/ErrorBoundary';
 export * from './lib/emailTemplates';
 export * from './lib/exportCsv';
 export * from './lib/getGoogleURL';

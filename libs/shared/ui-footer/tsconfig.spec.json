@@ -7,7 +7,7 @@
     "jsx": "react-jsx",
     "types": ["vitest/globals", "vitest/importMeta", "vite/client", "node"],
     "outDir": "../../../dist/libs/shared/ui-footer",
-    "tsBuildInfoFile": "../../../dist/libs/shared/ui-footer.tsbuildinfo"
+    "tsBuildInfoFile": "../../../dist/libs/shared/ui-footer.spec.tsbuildinfo"
   },
   "include": [
     "vite.config.ts",

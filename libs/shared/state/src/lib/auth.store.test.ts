@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type UserRole, useAuthStore } from './auth.store.js';
+import { type UserRole, useAuthStore } from './auth.store';
 
 describe('Auth Store', () => {
   it('sets user', () => {

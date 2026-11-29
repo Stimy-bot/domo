@@ -9,6 +9,12 @@
   "exclude": ["node_modules", "**/*.spec.ts", "**/*.spec.tsx", "**/*.test.ts", "**/*.test.tsx"],
   "references": [
     {
+      "path": "../config"
+    },
+    {
+      "path": "../utils"
+    },
+    {
       "path": "../state"
     }
   ]

@@ -1,4 +1,6 @@
+// libs/shared/config/src/lib/queryClient.ts
 import { QueryClient, useQuery } from '@tanstack/react-query';
+import { API } from './apiClient';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -10,41 +12,32 @@ const queryClient = new QueryClient({
 
 export default queryClient;
 
-// A function to fetch the user role (this would typically call your API)
+// A function to fetch the user profile / role using your configured Axios client
 const fetchUserRole = async () => {
-  const accessToken = 'user'; // TODO: Replace or pass the token securely
-  try {
-    const response = await fetch('/user:role', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Error: ${response.status} - ${response.statusText}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Failed to fetch user role:', error); // Process the error
-    throw error; // Re-throw the error to let the caller handle it
-  }
+  // Calls your ASP.NET backend endpoint: GET /api/auth/me (or /api/users/me)
+  const data = await API.get('/auth/me');
+  return data;
 };
 
-// Custom hook for accessing the user role
+// Custom hook for accessing the user role / session
 export const useUserRole = () => {
   const {
-    data: role,
+    data: user,
     error,
     isLoading,
   } = useQuery({
     queryKey: ['userRole'],
     queryFn: fetchUserRole,
-    retry: 0, // Explicitly 0 or false works
+    retry: 0,
     staleTime: 300000, // 5 minutes
-
-    // ADD THESE TWO:
-    refetchOnWindowFocus: false, // Prevents 401 spam when you switch tabs
-    retryOnMount: false, // Prevents retrying if the component re-mounts after a fail
+    refetchOnWindowFocus: false, // Prevents 401 spam when switching tabs
+    retryOnMount: false,
   });
 
-  return { role, error, isLoading };
+  // Extract roles safely from your ASP.NET AppUser response structure
+  const role = (user as { role?: string[] })?.role ?? [];
+
+  return { user, role, error, isLoading };
 };
+
+export { queryClient };

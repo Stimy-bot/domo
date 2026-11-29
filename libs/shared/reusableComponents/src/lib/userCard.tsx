@@ -18,7 +18,7 @@ interface User {
   bio: string;
   gender: string;
   age: number;
-  profilePicture: string;
+  profilePictureUrl: string;
   createdAt: string;
   isCurrent: boolean;
 }
@@ -28,7 +28,7 @@ interface UserCardProps {
 }
 
 function UserCard({ user }: UserCardProps) {
-  const { firstName, lastName, email, profilePicture, createdAt } = user;
+  const { firstName, lastName, email, profilePictureUrl, createdAt } = user;
   const [openModal, setOpenModal] = useState<boolean>(false);
   const { addToast } = useToast();
   const navigate = useNavigate();
@@ -38,7 +38,7 @@ function UserCard({ user }: UserCardProps) {
       phone: string;
       email: string;
       bio: string;
-      profilePicture: string;
+      profilePictureUrl: string;
       role: string;
       firstName: string;
       gender: string;
@@ -74,7 +74,7 @@ function UserCard({ user }: UserCardProps) {
         </span>
         <img
           src={
-            profilePicture ||
+            profilePictureUrl ||
             `https://ui-avatars.com/api/?name=${encodeURIComponent(`${firstName} ${lastName}`)}`
           }
           alt='profile'
@@ -107,7 +107,7 @@ function UserCard({ user }: UserCardProps) {
               Name: {firstName} {lastName}
             </p>
             <img
-              src={profilePicture}
+              src={profilePictureUrl}
               alt='Company Logo'
               className='flex flex-col rounded-full size-6 content-fit mx-auto my-2'
             />

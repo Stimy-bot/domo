@@ -8,6 +8,8 @@ export interface User {
   fullName: string;
   email: string;
   role: UserRole[];
+  profilePictureUrl: string;
+  bio: string;
 }
 
 export interface AuthState {

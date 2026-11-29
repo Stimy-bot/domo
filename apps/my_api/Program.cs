@@ -190,6 +190,7 @@ authGroup.MapPost("/register", async (RegisterRequest req, TodoDb db, HttpContex
         LastName = lastName,
         FullName = fullName,
         Email = normalizedEmail,
+        ProfilePictureUrl = req.ProfilePictureUrl ?? string.Empty,
         Phone = req.Phone ?? string.Empty,
         Gender = req.Gender ?? string.Empty,
         Bio = req.Bio ?? string.Empty,
@@ -223,7 +224,7 @@ authGroup.MapPost("/login", async (LoginRequest req, TodoDb db, HttpContext ctx)
     await SignInUserAsync(ctx, user);
     return Results.Ok(new
     {
-        user = new { id = user.Id, fullName = user.FullName, email = user.Email, role = user.Role },
+        user = new { id = user.Id, fullName = user.FullName, email = user.Email, role = user.Role, profilePictureUrl = user.ProfilePictureUrl },
         accessToken = "cookie-session",
         refreshToken = "cookie-session"
     });
@@ -248,7 +249,8 @@ authGroup.MapGet("/me", async (ClaimsPrincipal principal, TodoDb db) =>
         id = user.Id,
         fullName = user.FullName,
         email = user.Email,
-        role = user.Role
+        role = user.Role,
+        profilePictureUrl = user.ProfilePictureUrl
     });
 });
 
@@ -271,7 +273,8 @@ usersGroup.MapGet("/", async (ClaimsPrincipal principal, TodoDb db) =>
         id = user.Id,
         fullName = user.FullName,
         email = user.Email,
-        role = user.Role
+         role = user.Role,
+        profilePictureUrl = user.ProfilePictureUrl,
     });
 
     return Results.Ok(result);
@@ -501,6 +504,8 @@ public record RegisterRequest(
     string LastName,
     string Email,
     string Password,
+    string? Role,
+    string? ProfilePictureUrl,
     string? ConfirmPassword,
     string? Phone,
     string? Bio,

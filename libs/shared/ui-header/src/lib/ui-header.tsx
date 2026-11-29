@@ -1,5 +1,4 @@
 // libs/shared/ui-header/src/lib/ui-header.tsx
-
 import {
   type AuthStoreState,
   type LayoutStoreState,
@@ -8,39 +7,53 @@ import {
   useLayoutStore,
   useUIStore,
 } from '@domo/state';
+import { navigate } from '@domo/utils';
+import { API } from '@domo/config';
 import { navbarLinks } from './navbarLinks';
 
-function UiHeader() {
-  // Layout store
+interface UiHeaderProps {
+  onLogout?: () => Promise<void> | void;
+}
+
+function UiHeader({ onLogout }: UiHeaderProps) {
   const headerVisible = useLayoutStore((s: LayoutStoreState) => s.headerVisible);
   const mobileMenuOpen = useLayoutStore((s: LayoutStoreState) => s.mobileMenuOpen);
   const toggleMobileMenu = useLayoutStore((s: LayoutStoreState) => s.toggleMobileMenu);
+  const closeMobileMenu = useLayoutStore((s: LayoutStoreState) => s.closeMobileMenu);
 
-  // Theme store
   const themeMode = useUIStore((s: UIStoreState) => s.themeMode);
   const setThemeMode = useUIStore((s: UIStoreState) => s.setThemeMode);
 
-  // Auth store (shared across apps)
   const user = useAuthStore((s: AuthStoreState) => s.user);
+  const logoutStore = useAuthStore((s: AuthStoreState) => s.logout);
 
   function toggleTheme() {
     const next = themeMode === 'light' ? 'dark' : themeMode === 'dark' ? 'auto' : 'light';
-
     setThemeMode(next);
+  }
+
+  async function handleLogout() {
+    try {
+      if (onLogout) {
+        await onLogout();
+      } else {
+        await API.post('/auth/logout');
+      }
+    } catch {
+      // Ignore network errors if cookie is already expired
+    } finally {
+      logoutStore();
+      closeMobileMenu();
+      navigate('/login');
+    }
   }
 
   if (!headerVisible) return null;
 
-  // -----------------------------
-  // 🔥 Role‑based navbar filtering
-  // -----------------------------
   const roles = user?.role ?? [];
 
   const filteredLinks = navbarLinks.filter((nav) => {
-    // Guest-only links (role: [])
     if (nav.role.length === 0) return !user;
-
-    // Authenticated links
     return user && nav.role.some((r) => roles.some((role) => role === r));
   });
 
@@ -53,9 +66,9 @@ function UiHeader() {
             Domo
           </a>
         </section>
+
         {/* Desktop Navigation */}
         <nav className='hidden md:flex items-center space-x-6 text-dark-light ml-auto pr-5'>
-          {/* Theme Toggle */}
           <button
             type='button'
             onClick={toggleTheme}
@@ -63,12 +76,26 @@ function UiHeader() {
           >
             {themeMode === 'auto' ? 'Auto' : themeMode === 'dark' ? 'Dark' : 'Light'}
           </button>
-          {/* Dynamic navbar links */}
+
           {filteredLinks.map((link) => (
             <a key={link.title} href={link.link} className='hover:text-white transition-colors'>
               {link.title}
             </a>
           ))}
+
+          {/* Logged-in user name + Logout button */}
+          {user && (
+            <div className='flex items-center space-x-4 border-l border-dark-soft pl-4'>
+              <span className='text-sm font-medium text-white'>{user.fullName}</span>
+              <button
+                type='button'
+                onClick={handleLogout}
+                className='rounded bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-500'
+              >
+                Logout
+              </button>
+            </div>
+          )}
         </nav>
 
         {/* Mobile Menu Button */}
@@ -83,15 +110,27 @@ function UiHeader() {
 
       {/* Mobile Dropdown Menu */}
       {mobileMenuOpen && (
-        <div className='md:hidden absolute right-4 top-16 z-50 bg-dark-hard p-4 rounded-md shadow-lg'>
+        <div className='md:hidden absolute right-4 top-16 z-50 bg-dark-hard p-4 rounded-md shadow-lg border border-dark-soft'>
           <nav className='flex flex-col space-y-4 text-dark-light'>
-            {/* Dynamic mobile links */}
             {filteredLinks.map((link) => (
               <a key={link.title} href={link.link} className='hover:text-white transition-colors'>
                 {link.title}
               </a>
             ))}
-            {/* Theme toggle */}
+
+            {user && (
+              <div className='flex flex-col space-y-2 border-t border-dark-soft pt-3'>
+                <span className='text-sm font-medium text-white'>{user.fullName}</span>
+                <button
+                  type='button'
+                  onClick={handleLogout}
+                  className='rounded bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-500'
+                >
+                  Logout
+                </button>
+              </div>
+            )}
+
             <button
               type='button'
               onClick={toggleTheme}

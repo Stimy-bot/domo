@@ -7,6 +7,14 @@
     "outDir": "../../../dist/libs/shared/state",
     "tsBuildInfoFile": "../../../dist/libs/shared/state.tsbuildinfo"
   },
-  "include": ["src/**/*", "src/**/*.ts", "src/**/*.tsx"],
-  "references": []
+  "files": [],
+  "include": [],
+  "references": [
+    {
+      "path": "./tsconfig.lib.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    }
+  ]
 }
