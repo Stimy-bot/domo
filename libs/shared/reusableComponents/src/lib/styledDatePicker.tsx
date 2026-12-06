@@ -72,7 +72,7 @@ const StyledDatePicker = ({
   return (
     <div className={`mb-4 flex flex-col ${className}`}>
       {label && (
-        <label htmlFor={inputId} className='mb-1 block dark:text-dark-light font-semibold'>
+        <label htmlFor={inputId} className='mb-1 dark:text-dark-light font-semibold'>
           {label}
         </label>
       )}

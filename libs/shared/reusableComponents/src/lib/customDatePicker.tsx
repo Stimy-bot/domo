@@ -13,7 +13,7 @@ const CustomDateInput = React.forwardRef<HTMLInputElement, React.ComponentPropsW
       {...props}
       ref={ref}
       type='text'
-      className={cn('custom-class', 'additional-class', 'w-full', 'mt-1', 'dark:text-dark-light', className)}
+      className={cn('custom-class', 'additional-class',  className)}
     />
   ),
 );
@@ -30,6 +30,7 @@ const CustomDatePicker: React.FC<React.ComponentProps<typeof DatePicker>> = (pro
       showMonthDropdown
       showYearDropdown
       dropdownMode='select'
+      className=" w-full rounded border p-2 dark:bg-dark dark:text-dark-light dark:border-dark-light"
     />
   );
 };
