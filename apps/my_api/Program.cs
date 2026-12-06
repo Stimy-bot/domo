@@ -678,7 +678,7 @@ markersGroup.MapDelete("/{id}", async Task<Results<NoContent, NotFound, BadReque
 // ==========================================
 var adminUsersGroup = app.MapGroup("/api/admin/users")
     .WithTags("Admin")
-    .RequireAuthorization("AdminOnly"); 
+    .RequireAuthorization("AdminOnly");
 
 adminUsersGroup.MapGet("/", async (ClaimsPrincipal principal, TodoDb db) =>
 {
@@ -688,6 +688,7 @@ adminUsersGroup.MapGet("/", async (ClaimsPrincipal principal, TodoDb db) =>
         id = u.Id,
         fullName = u.FullName,
         email = u.Email,
+        bio = u.Bio,    
         role = u.Role,
         isActive = u.IsActive,
         createdAt = u.CreatedAt

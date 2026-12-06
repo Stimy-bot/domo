@@ -63,7 +63,7 @@ export async function toggleUserStatus(userId: string, active: boolean): Promise
 }
 
 export const getUsers = async (data?: GetUsersData) => {
-  return API.get('/user/users', { params: data });
+  return API.get('/users', { params: data });
 };
 
 export const getCurrentUser = async (): Promise<User> => {

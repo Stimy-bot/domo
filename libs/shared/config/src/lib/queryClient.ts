@@ -15,7 +15,7 @@ export default queryClient;
 // A function to fetch the user profile / role using your configured Axios client
 const fetchUserRole = async () => {
   // Calls your ASP.NET backend endpoint: GET /api/auth/me (or /api/users/me)
-  const data = await API.get('/auth/me');
+  const data = await API.get('/auth/user');
   return data;
 };
 

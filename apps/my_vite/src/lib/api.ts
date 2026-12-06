@@ -40,7 +40,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 
 export const api = {
   auth: {
-    me: () => request<User>('/api/auth/me'),
+    me: () => request<User>('/api/auth/user'),
     login: (data: { username: string; password: string }) =>
       request<User>('/api/auth/login', { method: 'POST', body: JSON.stringify(data) }),
     register: (data: { username: string; password: string }) =>

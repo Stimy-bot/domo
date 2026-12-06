@@ -25,7 +25,6 @@ ReactDOM.createRoot(rootElement).render(
     >
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
-
             <App />
         </ToastProvider>
       </QueryClientProvider>

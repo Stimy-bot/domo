@@ -16,7 +16,7 @@ export const ROUTES = {
 
   // 🔑 FIX: Prefix SUPER_ADMIN and its sub-routes with /admin
   // to match the TanStack Router path resolution (_admin route).
-  SUPER_ADMIN: "/superAdminDashboard",
+  // SUPER_ADMIN: "/superAdminDashboard",
   LOGIN: "/login",
   LOGOUT: "/logout",
 
@@ -86,7 +86,7 @@ export const navbarLinks: NavLink[] = [
   // { title: 'Settings', link: ROUTES.SETTINGS, role: ['admin', 'superAdmin'] },
 
   // SuperAdmin only
-  { title: "Super Admin", link: ROUTES.SUPER_ADMIN, role: ["superAdmin"] },
+  // { title: "Super Admin", link: ROUTES.SUPER_ADMIN, role: ["superAdmin"] },
 
   // Guest-only
   { title: "Comments", link: ROUTES.COMMENTS, role: [] },
