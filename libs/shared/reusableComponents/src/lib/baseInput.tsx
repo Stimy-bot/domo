@@ -103,7 +103,7 @@ const BaseInput = ({
   field,
   label,
   type = 'text',
-  className = '',
+  className = 'w-full',
   id,
   name,
   value,

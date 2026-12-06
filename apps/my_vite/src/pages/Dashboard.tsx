@@ -2,6 +2,7 @@
 import { API } from '@domo/config';
 import { type User, useAuthStore } from '@domo/state';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 
 type DashboardUser = User & {
   profilePictureUrl?: string;
@@ -70,6 +71,12 @@ function Dashboard() {
             <p className='font-medium text-center text-dark-hard dark:text-dark-light'>
               {currentUser.email}
             </p>
+            <Link
+              to='/profile'
+              className='px-4 py-2 rounded bg-green-500 text-dark-hard dark:text-dark-light hover:bg-green-600'
+            >
+              Update Profile
+            </Link>
           </div>
         ) : (
           <p className='mt-2 text-center'>Current user information is unavailable.</p>
@@ -118,7 +125,10 @@ function Dashboard() {
                       <p className='truncate font-semibold text-dark-hard dark:text-dark-light'>
                         {displayName}
                       </p>
-                      <p className='truncate text-sm dark:text-dark-light'>{user.email}</p>
+                      <p className='truncate text-sm dark:text-dark-light'><em><strong>Email:</strong></em> {user.email}</p>
+                     <p className='mt-1 wrap-break-word text-sm dark:text-dark-light'>
+    <em><strong>Bio:</strong></em> {user.bio}
+  </p>
                       {user.role?.length > 0 && (
                         <p className='mt-1 text-xs uppercase tracking-wide text-blue-400'>
                           {user.role.join(', ')}

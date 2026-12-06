@@ -39,7 +39,7 @@ export const navbarLinks: NavLink[] = [
    },
    { title: "AdminUsers",
     link: ROUTES.AdminUsers,
-    role: ["user", "admin", "superAdmin"]
+    role: ["admin", "superAdmin"]
   },
   {
     title: "Contact",

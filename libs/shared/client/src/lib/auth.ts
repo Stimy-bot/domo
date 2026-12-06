@@ -77,8 +77,8 @@ export const getNewRefreshToken = async (): Promise<{ token: string }> => {
   return data;
 };
 
-export const verifyOtp = async (phone: string, code: string) => {
-  const response = await API.post('/auth/otp/verify', { phone, code });
+export const verifyOtp = async (phone: string, opt: string) => {
+  const response = await API.post('/auth/otp/verify', { phone, opt });
   return response.data;
 };
 

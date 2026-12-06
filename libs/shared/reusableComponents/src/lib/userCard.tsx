@@ -53,7 +53,7 @@ function UserCard({ user }: UserCardProps) {
   }
 
   const { mutate: deleteUser, isPending } = useMutation({
-    mutationFn: (id: string) => deleteAccount(id, {}),
+    mutationFn: (id: string) => deleteAccount(id),
     onSuccess: () => {
       addToast({ message: 'Account deleted successfully', type: 'success' });
       // queryClient.invalidateQueries({ queryKey: [AUTH] });

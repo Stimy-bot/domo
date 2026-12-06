@@ -338,34 +338,136 @@ var usersGroup = app.MapGroup("/api/users")
     .WithTags("Users")
     .RequireAuthorization();
 
-usersGroup.MapGet("/", async (ClaimsPrincipal principal, TodoDb db) =>
+usersGroup.MapGet("/", async (TodoDb db) =>
 {
     var users = await db.Users.Find(_ => true).ToListAsync();
 
-    var result = users.Select(user => new
+    var result = users.Select(u => new
     {
-        id = user.Id,
-        fullName = user.FullName,
-        email = user.Email,
-        role = user.Role,
-        profilePictureUrl = user.ProfilePictureUrl,
-        phone = user.Phone,
-        address = user.Address,
-        city = user.City,
-        state = user.State,
-        zipCode = user.ZipCode,
-        country = user.Country,
-        gender = user.Gender,
-        bio = user.Bio,
-        birthDate = user.BirthDate,
-        isActive = user.IsActive,
-        isEmailVerified = user.IsEmailVerified,
-        isPhoneVerified = user.IsPhoneVerified,
-        createdAt = user.CreatedAt,
-        updatedAt = user.UpdatedAt
+        id = u.Id,
+        firstName = u.FirstName,
+        lastName = u.LastName,
+        fullName = u.FullName,
+        email = u.Email,
+        role = u.Role,
+        profilePictureUrl = u.ProfilePictureUrl,
+        phone = u.Phone,
+        address = u.Address,
+        city = u.City,
+        state = u.State,
+        zipCode = u.ZipCode,
+        country = u.Country,
+        gender = u.Gender,
+        bio = u.Bio,
+        birthDate = u.BirthDate,
+        isActive = u.IsActive,
+        isEmailVerified = u.IsEmailVerified,
+        isPhoneVerified = u.IsPhoneVerified,
+        createdAt = u.CreatedAt,
+        updatedAt = u.UpdatedAt
     });
 
     return Results.Ok(result);
+});
+
+usersGroup.MapPut("/{id}", async Task<IResult> (string id, UpdateUserRequest req, ClaimsPrincipal principal, TodoDb db) =>
+{
+    if (!ObjectId.TryParse(id, out var objectId))
+        return Results.BadRequest(new { message = "Invalid User ID format." });
+
+    var currentUserId = GetCurrentUserId(principal);
+    if (currentUserId != objectId)
+        return Results.BadRequest(new { message = "You can only update your own profile." });
+
+    var user = await db.Users.Find(u => u.Id == objectId).FirstOrDefaultAsync();
+    if (user is null)
+        return Results.NotFound(new { message = "User not found." });
+
+    var updateBuilder = Builders<AppUser>.Update;
+    var updates = new List<UpdateDefinition<AppUser>>
+    {
+        updateBuilder.Set(u => u.UpdatedAt, DateTime.UtcNow)
+    };
+
+    if (!string.IsNullOrWhiteSpace(req.FirstName))
+        updates.Add(updateBuilder.Set(u => u.FirstName, req.FirstName.Trim()));
+
+    if (!string.IsNullOrWhiteSpace(req.LastName))
+        updates.Add(updateBuilder.Set(u => u.LastName, req.LastName.Trim()));
+
+    if (!string.IsNullOrWhiteSpace(req.FirstName) || !string.IsNullOrWhiteSpace(req.LastName))
+    {
+        var fName = req.FirstName?.Trim() ?? user.FirstName;
+        var lName = req.LastName?.Trim() ?? user.LastName;
+        updates.Add(updateBuilder.Set(u => u.FullName, $"{fName} {lName}".Trim()));
+    }
+
+    if (!string.IsNullOrWhiteSpace(req.Phone))
+        updates.Add(updateBuilder.Set(u => u.Phone, new string(req.Phone.Where(char.IsDigit).ToArray())));
+
+    if (!string.IsNullOrWhiteSpace(req.Bio))
+        updates.Add(updateBuilder.Set(u => u.Bio, req.Bio));
+
+    if (!string.IsNullOrWhiteSpace(req.Gender))
+        updates.Add(updateBuilder.Set(u => u.Gender, req.Gender));
+
+    if (req.BirthDate.HasValue)
+        updates.Add(updateBuilder.Set(u => u.BirthDate, req.BirthDate.Value));
+
+    if (!string.IsNullOrWhiteSpace(req.ProfilePictureUrl))
+        updates.Add(updateBuilder.Set(u => u.ProfilePictureUrl, req.ProfilePictureUrl));
+
+    if (req.IsActive.HasValue)
+        updates.Add(updateBuilder.Set(u => u.IsActive, req.IsActive.Value));
+
+    // Uses the local `passwordHasher` variable declared above in Program.cs
+    if (!string.IsNullOrWhiteSpace(req.Password))
+    {
+        var hashedPassword = passwordHasher.HashPassword(user, req.Password);
+        updates.Add(updateBuilder.Set(u => u.PasswordHash, hashedPassword));
+    }
+
+    if (!string.IsNullOrWhiteSpace(req.Address)) updates.Add(updateBuilder.Set(u => u.Address, req.Address));
+    if (!string.IsNullOrWhiteSpace(req.City)) updates.Add(updateBuilder.Set(u => u.City, req.City));
+    if (!string.IsNullOrWhiteSpace(req.State)) updates.Add(updateBuilder.Set(u => u.State, req.State));
+    if (!string.IsNullOrWhiteSpace(req.ZipCode)) updates.Add(updateBuilder.Set(u => u.ZipCode, req.ZipCode));
+    if (!string.IsNullOrWhiteSpace(req.Country)) updates.Add(updateBuilder.Set(u => u.Country, req.Country));
+
+    await db.Users.UpdateOneAsync(u => u.Id == objectId, updateBuilder.Combine(updates));
+
+    var updatedUser = await db.Users.Find(u => u.Id == objectId).FirstOrDefaultAsync();
+    if (updatedUser is null)
+        return Results.NotFound();
+
+    return Results.Ok(new
+    {
+        success = true,
+        message = "Profile updated successfully",
+        user = new
+        {
+            id = updatedUser.Id,
+            firstName = updatedUser.FirstName,
+            lastName = updatedUser.LastName,
+            fullName = updatedUser.FullName,
+            email = updatedUser.Email,
+            role = updatedUser.Role,
+            profilePictureUrl = updatedUser.ProfilePictureUrl,
+            phone = updatedUser.Phone,
+            address = updatedUser.Address,
+            city = updatedUser.City,
+            state = updatedUser.State,
+            zipCode = updatedUser.ZipCode,
+            country = updatedUser.Country,
+            gender = updatedUser.Gender,
+            bio = updatedUser.Bio,
+            birthDate = updatedUser.BirthDate,
+            isActive = updatedUser.IsActive,
+            isEmailVerified = updatedUser.IsEmailVerified,
+            isPhoneVerified = updatedUser.IsPhoneVerified,
+            createdAt = updatedUser.CreatedAt,
+            updatedAt = updatedUser.UpdatedAt
+        }
+    });
 });
 
 // ==========================================
@@ -688,7 +790,7 @@ adminUsersGroup.MapGet("/", async (ClaimsPrincipal principal, TodoDb db) =>
         id = u.Id,
         fullName = u.FullName,
         email = u.Email,
-        bio = u.Bio,    
+        bio = u.Bio,
         role = u.Role,
         isActive = u.IsActive,
         createdAt = u.CreatedAt
@@ -771,4 +873,21 @@ public record MailRequest(
 public record SendSmsRequest(
     string To,
     string Message
+);
+
+public record UpdateUserRequest(
+    string? FirstName,
+    string? LastName,
+    string? Phone,
+    string? Bio,
+    string? Gender,
+    DateTime? BirthDate,
+    string? ProfilePictureUrl,
+    string? Address,
+    string? City,
+    string? State,
+    string? ZipCode,
+    string? Country,
+    string? Password,
+    bool? IsActive
 );

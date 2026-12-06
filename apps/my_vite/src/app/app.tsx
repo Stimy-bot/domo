@@ -20,6 +20,7 @@ import {
   Register,
   ThankYou,
   Todos,
+  Profile,
 } from "../pages/index";
 
 function RouterInitializer() {
@@ -87,6 +88,26 @@ function ProtectedRoute() {
   return <Outlet />;
 }
 
+function AdminRoute() {
+  const { data: user, isLoading } = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: api.auth.me,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  if (isLoading)
+    return <div className="p-8 text-dark-soft">Checking permissions...</div>;
+  if (!user) return <Navigate to="/login" replace />;
+
+  const roles = user.role ?? [];
+  const isAdmin = roles.some((role) =>
+    ["admin", "superadmin"].includes(role.toLowerCase()),
+  );
+
+  return isAdmin ? <Outlet /> : <Navigate to="/" replace />;
+}
+
 export default function App() {
   return (
     <>
@@ -100,11 +121,14 @@ export default function App() {
           <Route path="thankYou" element={<ThankYou />} />
           <Route element={<ProtectedRoute />}>
             <Route index element={<Home />} />
-               <Route path="adminUsers" element={<AdminUsers />} />
+            <Route element={<AdminRoute />}>
+              <Route path="adminUsers" element={<AdminUsers />} />
+            </Route>
             <Route path="contact" element={<Contact />} />
             <Route path="contacts" element={<Contacts />} />
             <Route path="todos" element={<Todos />} />
             <Route path="dashboard" element={<Dashboard />} />
+            <Route path="profile" element={<Profile />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />

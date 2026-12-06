@@ -11,3 +11,4 @@ export * from './NotFound';
 export * from './Register';
 export * from './ThankYou';
 export * from './Todos';
+export * from './Profile';

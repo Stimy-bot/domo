@@ -20,9 +20,8 @@ export interface AuthState {
 
   // Actions
   login: (payload: { user: User; accessToken: string; refreshToken: string }) => void;
-
+  setUser: (user: User | null) => void; // 👈 Add setUser action signature
   logout: () => void;
-
   hydrate: () => void;
 }
 
@@ -45,6 +44,16 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
   },
 
+  // 👈 Implement setUser action
+  setUser: (user) => {
+    if (user) {
+      localStorage.setItem('auth_user', JSON.stringify(user));
+    } else {
+      localStorage.removeItem('auth_user');
+    }
+    set({ user, isAuthenticated: !!user });
+  },
+
   logout: () => {
     localStorage.removeItem('auth_user');
     localStorage.removeItem('auth_access');
@@ -63,11 +72,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     const access = localStorage.getItem('auth_access');
     const refresh = localStorage.getItem('auth_refresh');
 
-    if (!rawUser || !access || !refresh) {
+    if (!rawUser) {
       set({
         user: null,
-        accessToken: null,
-        refreshToken: null,
+        accessToken: access,
+        refreshToken: refresh,
         isAuthenticated: false,
       });
       return;

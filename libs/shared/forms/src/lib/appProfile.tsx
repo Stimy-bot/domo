@@ -1,5 +1,4 @@
 // libs/shared/forms/src/lib/appProfile.tsx
-
 import { update as updateUser } from '@domo/client';
 import { emailRegex, phoneRegex, pwRegex } from '@domo/constants';
 import { storage } from '@domo/firebase';
@@ -18,10 +17,10 @@ import {
   TextArea,
   TextInput,
 } from '@domo/reusableComponents';
+import { useAuthStore } from '@domo/state';
 import type { AnyFieldApi } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import type React from 'react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -39,24 +38,30 @@ type ProfileFormValues = {
 };
 
 function AppProfile() {
-  const { user } = useAuth();
+  const { user: authUser } = useAuth();
+  const storeUser = useAuthStore((s) => s.user);
+  const user = authUser ?? storeUser;
   const queryClient = useQueryClient();
 
   // 1. Centralized User Extraction
   const profileData = useMemo(() => {
     if (!user) return null;
-    const userData = (user as any).data ? (user as any).data : user;
+    const raw = user as any;
+    const userData = raw.user ? raw.user : raw.data ? raw.data : raw;
+
+    const fullName = userData.fullName || '';
+    const [fallbackFirst = '', ...restName] = fullName.split(' ');
+    const fallbackLast = restName.join(' ');
 
     return {
-      // 2. Safely check for id or _id on the unwrapped data
       id: userData.id || userData._id || '',
-      firstName: userData.firstName || '',
-      lastName: userData.lastName || '',
+      firstName: userData.firstName || fallbackFirst,
+      lastName: userData.lastName || fallbackLast,
       email: userData.email || '',
       phone: userData.phone || '',
-      verified: userData.verified || false,
+      verified: userData.isEmailVerified === true || userData.verified === true,
       createdAt: userData.createdAt ? new Date(userData.createdAt).toLocaleDateString() : '',
-      profilePicture: userData.profilePicture || null,
+      profilePicture: userData.profilePictureUrl || userData.profilePicture || null,
       bio: userData.bio || '',
       gender: userData.gender || 'prefer-not-to-say',
       birthDate: userData.birthDate ? new Date(userData.birthDate).toISOString().split('T')[0] : '',
@@ -64,27 +69,30 @@ function AppProfile() {
   }, [user]);
 
   const { mutateAsync: updateAccountAsync } = useMutation({
-    mutationFn: async (payload: Partial<ProfileFormValues>) => {
-      // 1. Create a shallow copy to transform
+    mutationFn: async (payload: Partial<ProfileFormValues> & { profilePictureUrl?: string }) => {
       const userPayload: any = { ...payload };
 
-      // 2. Convert birthDate string to Date object
       if (payload.birthDate && typeof payload.birthDate === 'string') {
         userPayload.birthDate = new Date(payload.birthDate);
       }
 
-      // 3. Send the transformed payload to your API
-      const res = await updateUser(profileData?.id, userPayload);
+      if (!profileData?.id) {
+        throw new Error('User ID is missing');
+      }
 
-      // Unwrap AxiosResponse if your service returns it
+      const res = await updateUser(profileData.id, userPayload);
       return (res as any)?.data ?? res;
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
+      const updatedUser = (res as any)?.user ?? res;
+      if (updatedUser && typeof updatedUser === 'object') {
+        useAuthStore.getState().setUser(updatedUser);
+      }
       queryClient.invalidateQueries({ queryKey: ['users', 'currentUser'] });
     },
   });
 
-  if (!user || !profileData) return <div className='p-20 text-center'>Loading profile...</div>;
+  if (!user || !profileData) return <div className='p-20 text-center dark:text-white'>Loading profile...</div>;
 
   // 3. Handle Submit with Firebase Upload
   const handleProfileSubmit = async ({
@@ -120,10 +128,11 @@ function AppProfile() {
         }
       }
 
+      const { profilePicture, ...restValues } = value;
       const payload = {
-        ...value,
-        phone: value.phone.replace(/[^+\d]/g, ''),
-        profilePicture: profilePictureUrl,
+        ...restValues,
+        phone: value.phone ? value.phone.replace(/[^+\d]/g, '') : '',
+        profilePictureUrl, // 👈 Match ASP.NET Core expected property name
       };
 
       // Clean up passwords if empty
@@ -141,7 +150,7 @@ function AppProfile() {
     } catch (error: any) {
       return {
         success: false,
-        message: error?.response?.data?.message || 'Server update failed.',
+        message: error?.response?.data?.message || error?.message || 'Server update failed.',
       };
     }
   };
@@ -170,7 +179,7 @@ function AppProfile() {
       validators: {
         onChangeAsyncDebounceMs: 500,
         onChangeAsync: ({ value }: { value: string }) =>
-          value.length < 3 ? 'First name must be at least 3 characters' : undefined,
+          value && value.length < 3 ? 'First name must be at least 3 characters' : undefined,
       },
     },
     {
@@ -181,7 +190,7 @@ function AppProfile() {
       validators: {
         onChangeAsyncDebounceMs: 500,
         onChangeAsync: ({ value }: { value: string }) =>
-          value.length < 3 ? 'Last name must be at least 3 characters' : undefined,
+          value && value.length < 3 ? 'Last name must be at least 3 characters' : undefined,
       },
     },
     {
@@ -192,7 +201,7 @@ function AppProfile() {
       validators: {
         onChangeAsyncDebounceMs: 500,
         onChangeAsync: ({ value }: { value: string }) =>
-          value && !phoneRegex.test(value.replace(/[^+\d]/g, '')) // Clean value before regex test
+          value && !phoneRegex.test(value.replace(/[^+\d]/g, ''))
             ? 'Invalid phone number format (E.164)'
             : undefined,
       },
@@ -208,7 +217,6 @@ function AppProfile() {
           if (!value) {
             return 'Email is required';
           }
-          // Use the imported emailRegex for validation
           return emailRegex.test(value) ? undefined : 'Invalid email address format';
         },
       },
@@ -231,11 +239,6 @@ function AppProfile() {
           { value: 'prefer-not-to-say', label: 'Prefer not to say' },
         ],
       },
-      validators: {
-        onChangeAsyncDebounceMs: 500,
-        onChange: ({ value }: { value: string }) =>
-          !value ? 'Please select your gender' : undefined,
-      },
     },
     {
       name: 'birthDate',
@@ -243,11 +246,6 @@ function AppProfile() {
       component: StyledDatePicker as React.ComponentType<any>,
       props: {
         type: 'date',
-      },
-      validators: {
-        onChangeAsyncDebounceMs: 500,
-        onChange: ({ value }: { value: string }) =>
-          !value ? 'Please select your birth date' : undefined,
       },
     },
     {
@@ -281,13 +279,12 @@ function AppProfile() {
           fieldApi,
         }: {
           value: string;
-          fieldApi: AnyFieldApi; // Use AnyFieldApi for type safety in validator context
+          fieldApi: AnyFieldApi;
         }) => {
-          // Get the password value from the form
           const pw = fieldApi.form.getFieldValue('password');
           return pw && value !== pw ? 'Passwords do not match' : undefined;
         },
-        onChangeListenTo: ['password'], // Ensure it re-validates when password changes
+        onChangeListenTo: ['password'],
       },
     },
   ];

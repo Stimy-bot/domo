@@ -1,5 +1,6 @@
 // apps/my_api/TodoDb.cs
 using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Driver;
 
 public class TodoDb
@@ -25,6 +26,7 @@ public class TodoDb
     }
 }
 
+[BsonIgnoreExtraElements]
 public class AppUser
 {
     public ObjectId Id { get; set; }
