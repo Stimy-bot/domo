@@ -1,18 +1,18 @@
 // apps/my_vite/src/main.tsx
-import { ToastProvider } from "@domo/context";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import React from "react";
-import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
-import App from "./app/app";
-import "./index.css";
+import { ToastProvider } from '@domo/context';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import App from './app/app';
+import './index.css';
 
 const queryClient = new QueryClient();
 
-const rootElement = document.getElementById("root");
+const rootElement = document.getElementById('root');
 
 if (!rootElement) {
-  throw new Error("Root element not found");
+  throw new Error('Root element not found');
 }
 
 ReactDOM.createRoot(rootElement).render(
@@ -25,7 +25,7 @@ ReactDOM.createRoot(rootElement).render(
     >
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
-            <App />
+          <App />
         </ToastProvider>
       </QueryClientProvider>
     </BrowserRouter>

@@ -14,7 +14,6 @@ import {
   TextInput,
 } from '@domo/reusableComponents';
 import { exportQuoteToCSV } from '@domo/utils';
-import type React from 'react';
 import { useState } from 'react';
 
 interface ApiResponse {
@@ -62,7 +61,7 @@ function AppQuote() {
     value: QuoteFormValues;
   }): Promise<SubmissionResult> => {
     try {
-      const response = (await API.post<any, ApiResponse>(
+      const response = (await API.post<QuoteFormValues, ApiResponse>(
         '/sendMail',
         value,
       )) as unknown as ApiResponse;
@@ -75,12 +74,21 @@ function AppQuote() {
         message: response.message || 'Message sent successfully!',
         redirect: '/thankYou',
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Submission error:', err);
+      const message =
+        err instanceof Error
+          ? err.message
+          : typeof err === 'object' &&
+              err !== null &&
+              'message' in err &&
+              typeof err.message === 'string'
+            ? err.message
+            : 'Something went wrong. Please try again.';
       return {
         success: false,
         // If backend sends a specific error (like "Unverified domain"), show it!
-        message: err.message || 'Something went wrong. Please try again.',
+        message,
       };
     }
   };
@@ -106,7 +114,7 @@ function AppQuote() {
     {
       name: 'companyName',
       label: 'Company Name',
-      component: TextInput as React.ComponentType<any>,
+      component: TextInput as unknown as FieldConfig<QuoteFormValues>['component'],
       validators: {
         onChangeAsyncDebounceMs: 500,
         onChangeAsync: ({ value }: { value: string }) =>
@@ -116,7 +124,7 @@ function AppQuote() {
     {
       name: 'firstName',
       label: 'First Name',
-      component: TextInput as React.ComponentType<any>,
+      component: TextInput as unknown as FieldConfig<QuoteFormValues>['component'],
       validators: {
         onChangeAsyncDebounceMs: 500,
         onChangeAsync: ({ value }: { value: string }) =>
@@ -126,7 +134,7 @@ function AppQuote() {
     {
       name: 'lastName',
       label: 'Last Name',
-      component: TextInput as React.ComponentType<any>,
+      component: TextInput as unknown as FieldConfig<QuoteFormValues>['component'],
       validators: {
         onChangeAsyncDebounceMs: 500,
         onChangeAsync: ({ value }: { value: string }) =>
@@ -136,7 +144,7 @@ function AppQuote() {
     {
       name: 'email',
       label: 'Email',
-      component: EmailInput as React.ComponentType<any>,
+      component: EmailInput as unknown as FieldConfig<QuoteFormValues>['component'],
       validators: {
         onChangeAsyncDebounceMs: 500,
         onChangeAsync: ({ value }: { value: string }) => {
@@ -151,7 +159,7 @@ function AppQuote() {
     {
       name: 'phone',
       label: 'Phone Number',
-      component: PhoneNumberInput as React.ComponentType<any>,
+      component: PhoneNumberInput as unknown as FieldConfig<QuoteFormValues>['component'],
       validators: {
         onChangeAsyncDebounceMs: 500,
         onChangeAsync: ({ value }: { value: string }) => {
@@ -168,7 +176,7 @@ function AppQuote() {
     {
       name: 'serviceType',
       label: 'Type of Service',
-      component: SelectInput as React.ComponentType<any>,
+      component: SelectInput as unknown as FieldConfig<QuoteFormValues>['component'],
       props: {
         options: SERVICE_TYPE_OPTIONS,
         placeholder: 'Select type of service...',
@@ -181,7 +189,7 @@ function AppQuote() {
     {
       name: 'priceRange',
       label: 'Target Price Range',
-      component: SelectInput as React.ComponentType<any>,
+      component: SelectInput as unknown as FieldConfig<QuoteFormValues>['component'],
       props: {
         options: PRICE_RANGE_OPTIONS,
         placeholder: 'Select your budget...',
@@ -195,7 +203,7 @@ function AppQuote() {
     {
       name: 'quoteDetails',
       label: 'Project Description',
-      component: TextArea as React.ComponentType<any>,
+      component: TextArea as unknown as FieldConfig<QuoteFormValues>['component'],
       props: { rows: 5 },
       validators: {
         onChangeAsyncDebounceMs: 500,
@@ -207,7 +215,7 @@ function AppQuote() {
     {
       name: 'website',
       label: 'Existing Website URL (Optional)',
-      component: TextInput as React.ComponentType<any>,
+      component: TextInput as unknown as FieldConfig<QuoteFormValues>['component'],
       validators: {
         onChangeAsyncDebounceMs: 500,
         onChangeAsync: ({ value }: { value: string }) => {

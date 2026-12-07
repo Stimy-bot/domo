@@ -23,7 +23,9 @@ export const VerifyEmailPage: React.FC = () => {
         setStatus('error');
         const errObj = err as { response?: { data?: { message?: string } }; message?: string };
         setErrorMessage(
-          errObj.response?.data?.message || errObj.message || 'Email verification failed or expired.'
+          errObj.response?.data?.message ||
+            errObj.message ||
+            'Email verification failed or expired.',
         );
       });
   }, []);
@@ -31,8 +33,7 @@ export const VerifyEmailPage: React.FC = () => {
   return React.createElement(
     'div',
     {
-      className:
-        'min-h-screen flex items-center justify-center bg-gray-50 dark:bg-zinc-950 p-6',
+      className: 'min-h-screen flex items-center justify-center bg-gray-50 dark:bg-zinc-950 p-6',
     },
     React.createElement(
       'div',
@@ -50,13 +51,13 @@ export const VerifyEmailPage: React.FC = () => {
           React.createElement(
             'h2',
             { className: 'text-xl font-bold text-gray-900 dark:text-white' },
-            'Verifying your email...'
+            'Verifying your email...',
           ),
           React.createElement(
             'p',
             { className: 'text-sm text-gray-500 dark:text-gray-400' },
-            'Please wait while we confirm your email address.'
-          )
+            'Please wait while we confirm your email address.',
+          ),
         ),
       status === 'success' &&
         React.createElement(
@@ -76,18 +77,18 @@ export const VerifyEmailPage: React.FC = () => {
                 strokeLinejoin: 'round',
                 strokeWidth: 3,
                 d: 'M5 13l4 4L19 7',
-              })
-            )
+              }),
+            ),
           ),
           React.createElement(
             'h2',
             { className: 'text-xl font-bold text-gray-900 dark:text-white' },
-            'Email Verified Successfully!'
+            'Email Verified Successfully!',
           ),
           React.createElement(
             'p',
             { className: 'text-sm text-gray-500 dark:text-gray-400' },
-            'Your email has been verified. You can now access all features of your account.'
+            'Your email has been verified. You can now access all features of your account.',
           ),
           React.createElement(
             'a',
@@ -96,8 +97,8 @@ export const VerifyEmailPage: React.FC = () => {
               className:
                 'mt-4 inline-block w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-all shadow-lg',
             },
-            'Go to Dashboard'
-          )
+            'Go to Dashboard',
+          ),
         ),
       status === 'error' &&
         React.createElement(
@@ -117,18 +118,18 @@ export const VerifyEmailPage: React.FC = () => {
                 strokeLinejoin: 'round',
                 strokeWidth: 3,
                 d: 'M6 18L18 6M6 6l12 12',
-              })
-            )
+              }),
+            ),
           ),
           React.createElement(
             'h2',
             { className: 'text-xl font-bold text-gray-900 dark:text-white' },
-            'Verification Failed'
+            'Verification Failed',
           ),
           React.createElement(
             'p',
             { className: 'text-sm text-red-600 dark:text-red-400' },
-            errorMessage || 'The verification link is invalid or has expired.'
+            errorMessage || 'The verification link is invalid or has expired.',
           ),
           React.createElement(
             'a',
@@ -137,9 +138,9 @@ export const VerifyEmailPage: React.FC = () => {
               className:
                 'mt-4 inline-block w-full py-3 bg-gray-200 dark:bg-zinc-800 hover:bg-gray-300 text-gray-900 dark:text-white font-semibold rounded-xl transition-all',
             },
-            'Return to Login'
-          )
-        )
-    )
+            'Return to Login',
+          ),
+        ),
+    ),
   );
 };

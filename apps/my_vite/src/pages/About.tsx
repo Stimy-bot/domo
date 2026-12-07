@@ -8,7 +8,17 @@ const About: React.FC = () => {
           About Us And The Website
         </h1>
         <p className='text-lg text-slate-600 dark:text-slate-300'>
-           My associates and I bring over forty years of combined experience in Printing (pre-press, press, and bindery) and Graphic Design (book and magazine layout, logo design, corporate packaging, marketing solutions, branding, and advertising). Decades of close collaboration with press specialists have given us an unmatched command of print production, and our goal is simple: create work that leaves clients amazed. We give every project its own distinct identity—no idea is too bold when breaking away from the ordinary. Building on more than thirty years in Computer Technology (hardware, repairs, software, and operations), I expanded into Web Development, focusing on scaling web infrastructure through modern tooling and modular component libraries across frontend, backend, and full-stack systems. Today, as a proficient full-stack developer, I am ready to bring that full spectrum of design and engineering expertise to your next project.
+          My associates and I bring over forty years of combined experience in Printing (pre-press,
+          press, and bindery) and Graphic Design (book and magazine layout, logo design, corporate
+          packaging, marketing solutions, branding, and advertising). Decades of close collaboration
+          with press specialists have given us an unmatched command of print production, and our
+          goal is simple: create work that leaves clients amazed. We give every project its own
+          distinct identity—no idea is too bold when breaking away from the ordinary. Building on
+          more than thirty years in Computer Technology (hardware, repairs, software, and
+          operations), I expanded into Web Development, focusing on scaling web infrastructure
+          through modern tooling and modular component libraries across frontend, backend, and
+          full-stack systems. Today, as a proficient full-stack developer, I am ready to bring that
+          full spectrum of design and engineering expertise to your next project.
         </p>
       </header>
 

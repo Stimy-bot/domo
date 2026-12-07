@@ -18,7 +18,6 @@ import type { AnyFieldApi } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import type React from 'react';
 import { useMemo } from 'react';
 import { getUser, getUserID } from '../lib/auth-server-func';
 
@@ -33,6 +32,26 @@ type ProfileFormValues = {
   gender?: string;
   birthDate?: string;
   phone: string;
+};
+
+type ProfileUser = Partial<ProfileFormValues> & {
+  id?: string;
+  _id?: string;
+  name?: string;
+  verified?: boolean;
+  createdAt?: string | Date;
+  image?: string | null;
+};
+
+type ProfileUserResponse = ProfileUser | { data?: ProfileUser | null };
+
+const getErrorMessage = (error: unknown): string | undefined => {
+  if (typeof error !== 'object' || error === null || !('response' in error)) return undefined;
+  const response = error.response;
+  if (typeof response !== 'object' || response === null || !('data' in response)) return undefined;
+  const data = response.data;
+  if (typeof data !== 'object' || data === null || !('message' in data)) return undefined;
+  return typeof data.message === 'string' ? data.message : undefined;
 };
 
 export const Route = createFileRoute('/profile')({
@@ -64,7 +83,8 @@ function RouteComponent() {
   // 1. Centralized User Extraction
   const profileData = useMemo(() => {
     if (!user) return null;
-    const userData = (user as any).data ? (user as any).data : user;
+    const response = user as ProfileUserResponse;
+    const userData = 'data' in response && response.data ? response.data : response;
 
     return {
       id: userData.id || userData._id || '',
@@ -83,7 +103,7 @@ function RouteComponent() {
 
   const { mutateAsync: updateAccountAsync } = useMutation({
     mutationFn: async (payload: Partial<ProfileFormValues>) => {
-      const userPayload: any = { ...payload };
+      const userPayload: Partial<ProfileFormValues> = { ...payload };
 
       if (payload.birthDate && typeof payload.birthDate === 'string') {
         userPayload.birthDate = new Date(payload.birthDate);
@@ -91,7 +111,7 @@ function RouteComponent() {
 
       const res = await updateUser(profileData?.id, userPayload);
 
-      return (res as any)?.data ?? res;
+      return res;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users', 'currentUser'] });
@@ -148,10 +168,10 @@ function RouteComponent() {
         success: true,
         message: 'Profile updated successfully!',
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         success: false,
-        message: error?.response?.data?.message || 'Server update failed.',
+        message: getErrorMessage(error) || 'Server update failed.',
       };
     }
   };
@@ -175,7 +195,7 @@ function RouteComponent() {
     {
       name: 'firstName',
       label: 'First Name',
-      component: TextInput as React.ComponentType<any>,
+      component: TextInput as FieldConfig<ProfileFormValues>['component'],
       placeholder: 'Enter First Name',
       validators: {
         onChangeAsyncDebounceMs: 500,
@@ -186,7 +206,7 @@ function RouteComponent() {
     {
       name: 'lastName',
       label: 'Last Name',
-      component: TextInput as React.ComponentType<any>,
+      component: TextInput as FieldConfig<ProfileFormValues>['component'],
       placeholder: 'Enter Last Name',
       validators: {
         onChangeAsyncDebounceMs: 500,
@@ -197,7 +217,7 @@ function RouteComponent() {
     {
       name: 'phone',
       label: 'Phone Number',
-      component: PhoneNumberInput as React.ComponentType<any>,
+      component: PhoneNumberInput as FieldConfig<ProfileFormValues>['component'],
       placeholder: 'Enter Phone Number',
       validators: {
         onChangeAsyncDebounceMs: 500,
@@ -210,7 +230,7 @@ function RouteComponent() {
     {
       name: 'email',
       label: 'Email',
-      component: EmailInput as React.ComponentType<any>,
+      component: EmailInput as FieldConfig<ProfileFormValues>['component'],
       placeholder: 'Enter Email',
       validators: {
         onChangeAsyncDebounceMs: 500,
@@ -226,13 +246,13 @@ function RouteComponent() {
     {
       name: 'bio',
       label: 'Bio',
-      component: TextArea as React.ComponentType<any>,
+      component: TextArea as FieldConfig<ProfileFormValues>['component'],
       placeholder: 'Tell us about yourself',
     },
     {
       name: 'gender',
       label: 'Gender',
-      component: RadioGroup as React.ComponentType<any>,
+      component: RadioGroup as FieldConfig<ProfileFormValues>['component'],
       props: {
         options: [
           { value: 'male', label: 'Male' },
@@ -249,7 +269,7 @@ function RouteComponent() {
     {
       name: 'birthDate',
       label: 'Birth Date',
-      component: StyledDatePicker as React.ComponentType<any>,
+      component: StyledDatePicker as FieldConfig<ProfileFormValues>['component'],
       props: {
         type: 'date',
       },
@@ -262,7 +282,7 @@ function RouteComponent() {
     {
       name: 'password',
       label: 'New Password (optional)',
-      component: PasswordInput as React.ComponentType<any>,
+      component: PasswordInput as FieldConfig<ProfileFormValues>['component'],
       placeholder: 'Enter New Password',
       props: {
         autoComplete: 'new-password',
@@ -278,7 +298,7 @@ function RouteComponent() {
     {
       name: 'confirmPassword',
       label: 'Confirm Password',
-      component: PasswordInput as React.ComponentType<any>,
+      component: PasswordInput as FieldConfig<ProfileFormValues>['component'],
       placeholder: 'Confirm New Password',
       props: {
         autoComplete: 'new-password',

@@ -47,7 +47,7 @@ function AppContact() {
     value: ContactFormValues;
   }): Promise<SubmissionResult> => {
     try {
-      const response = await API.post<any, ApiResponse>('/sendMail', value);
+      const response = await API.post<ContactFormValues, ApiResponse>('/sendMail', value);
 
       // API client already returns response.data
       return {
@@ -55,12 +55,12 @@ function AppContact() {
         message: response.message || 'Message sent successfully!',
         redirect: '/thankYou',
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Submission error:', err);
       return {
         success: false,
         // If backend sends a specific error (like "Unverified domain"), show it!
-        message: err.message || 'Something went wrong. Please try again.',
+        message: err instanceof Error ? err.message : 'Something went wrong. Please try again.',
       };
     }
   };
@@ -122,7 +122,7 @@ function AppContact() {
     {
       name: 'phone',
       label: 'Phone Number',
-      component: PhoneNumberInput as React.ComponentType<any>,
+      component: PhoneNumberInput as unknown as FieldConfig<ContactFormValues>['component'],
       validators: {
         onChangeAsyncDebounceMs: 500,
         onChangeAsync: ({ value }: { value: string }) => {
@@ -153,7 +153,7 @@ function AppContact() {
     {
       name: 'attention',
       label: 'Attention',
-      component: SelectInput as React.ComponentType<any>,
+      component: SelectInput as unknown as FieldConfig<ContactFormValues>['component'],
       props: {
         options: ATTENTION_OPTIONS,
         placeholder: 'Enter Department',

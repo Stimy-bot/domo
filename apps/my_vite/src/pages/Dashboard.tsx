@@ -125,10 +125,18 @@ function Dashboard() {
                       <p className='truncate font-semibold text-dark-hard dark:text-dark-light'>
                         {displayName}
                       </p>
-                      <p className='truncate text-sm dark:text-dark-light'><em><strong>Email:</strong></em> {user.email}</p>
-                     <p className='mt-1 wrap-break-word text-sm dark:text-dark-light'>
-    <em><strong>Bio:</strong></em> {user.bio}
-  </p>
+                      <p className='truncate text-sm dark:text-dark-light'>
+                        <em>
+                          <strong>Email:</strong>
+                        </em>{' '}
+                        {user.email}
+                      </p>
+                      <p className='mt-1 wrap-break-word text-sm dark:text-dark-light'>
+                        <em>
+                          <strong>Bio:</strong>
+                        </em>{' '}
+                        {user.bio}
+                      </p>
                       {user.role?.length > 0 && (
                         <p className='mt-1 text-xs uppercase tracking-wide text-blue-400'>
                           {user.role.join(', ')}

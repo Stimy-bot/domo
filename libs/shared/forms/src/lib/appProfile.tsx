@@ -92,7 +92,8 @@ function AppProfile() {
     },
   });
 
-  if (!user || !profileData) return <div className='p-20 text-center dark:text-white'>Loading profile...</div>;
+  if (!user || !profileData)
+    return <div className='p-20 text-center dark:text-white'>Loading profile...</div>;
 
   // 3. Handle Submit with Firebase Upload
   const handleProfileSubmit = async ({
@@ -274,13 +275,7 @@ function AppProfile() {
       },
       validators: {
         onChangeAsyncDebounceMs: 500,
-        onChangeAsync: ({
-          value,
-          fieldApi,
-        }: {
-          value: string;
-          fieldApi: AnyFieldApi;
-        }) => {
+        onChangeAsync: ({ value, fieldApi }: { value: string; fieldApi: AnyFieldApi }) => {
           const pw = fieldApi.form.getFieldValue('password');
           return pw && value !== pw ? 'Passwords do not match' : undefined;
         },

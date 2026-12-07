@@ -49,10 +49,7 @@ function AppComment() {
       return {
         success: false,
         // If backend sends a specific error (like "Unverified domain"), show it!
-        message:
-          err instanceof Error
-            ? err.message
-            : 'Something went wrong. Please try again.',
+        message: err instanceof Error ? err.message : 'Something went wrong. Please try again.',
       };
     }
   };
@@ -103,17 +100,17 @@ function AppComment() {
 
   return (
     <MainLayout>
-    <div className='container md:w-150 mx-auto py-20'>
+      <div className='container md:w-150 mx-auto py-20'>
         <div className='w-full m-w-sm mx-auto'>
           <h2 className='font-roboto text-4xl font-bold text-center text-dark-hard dark:text-dark-light'>
-              Leave a Comment
-            </h2>
-            <FormFactory
-              formOptions={commentFormOptions}
-              fieldsConfig={commentFieldsConfig}
-              onValidSubmit={handleCommentSubmit}
-              submitButtonText={'Submit Comment'}
-            />
+            Leave a Comment
+          </h2>
+          <FormFactory
+            formOptions={commentFormOptions}
+            fieldsConfig={commentFieldsConfig}
+            onValidSubmit={handleCommentSubmit}
+            submitButtonText={'Submit Comment'}
+          />
         </div>
       </div>
     </MainLayout>

@@ -1,4 +1,6 @@
 // libs/shared/ui-header/src/lib/ui-header.tsx
+
+import { API } from '@domo/config';
 import {
   type AuthStoreState,
   type LayoutStoreState,
@@ -8,7 +10,6 @@ import {
   useUIStore,
 } from '@domo/state';
 import { navigate } from '@domo/utils';
-import { API } from '@domo/config';
 import { navbarLinks } from './navbarLinks';
 
 interface UiHeaderProps {

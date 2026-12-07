@@ -1,20 +1,14 @@
 // apps/my_start/src/routes/dashboard.tsx
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  createFileRoute,
-  redirect,
-} from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useState } from 'react';
-import { getAvatar, getUsers, type UserDTO } from '../lib/auth-server-func';
 import { useTRPC } from '../integrations/trpc/react';
+import { getAvatar, getUsers, type UserDTO } from '../lib/auth-server-func';
 
 export const Route = createFileRoute('/dashboard')({
   component: RouteComponent,
   loader: async () => {
-    const [users, avatar] = await Promise.all([
-      getUsers(),
-      getAvatar().catch(() => null),
-    ]);
+    const [users, avatar] = await Promise.all([getUsers(), getAvatar().catch(() => null)]);
 
     if (!users) {
       throw redirect({ to: '/' });
@@ -96,9 +90,11 @@ function RouteComponent() {
                   <div className='flex items-center space-x-3'>
                     <div className='w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex items-center justify-center font-semibold text-slate-600 dark:text-slate-300'>
                       {avatar ? (
-                        <img src={avatar} alt="Avatar" className="w-full h-full object-cover" />
+                        <img src={avatar} alt='Avatar' className='w-full h-full object-cover' />
+                      ) : user.name ? (
+                        user.name.charAt(0).toUpperCase()
                       ) : (
-                        user.name ? user.name.charAt(0).toUpperCase() : '?'
+                        '?'
                       )}
                     </div>
                     <div>

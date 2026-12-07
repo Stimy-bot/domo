@@ -51,7 +51,10 @@ export const api = {
   todos: {
     list: () => request<Todo[]>('/api/todos'),
     create: (title: string) =>
-      request<Todo>('/api/todos', { method: 'POST', body: JSON.stringify({ title, isComplete: false }) }),
+      request<Todo>('/api/todos', {
+        method: 'POST',
+        body: JSON.stringify({ title, isComplete: false }),
+      }),
     update: (todo: Todo) =>
       request<void>(`/api/todos/${todo.id}`, { method: 'PUT', body: JSON.stringify(todo) }),
     remove: (id: string) => request<void>(`/api/todos/${id}`, { method: 'DELETE' }),

@@ -8,7 +8,7 @@ export * from './Dashboard';
 export * from './Home';
 export * from './Login';
 export * from './NotFound';
+export * from './Profile';
 export * from './Register';
 export * from './ThankYou';
 export * from './Todos';
-export * from './Profile';

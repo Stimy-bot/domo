@@ -24,20 +24,30 @@ const getErrorData = (error: unknown): Record<string, unknown> => {
   // Use a type guard to safely check the structure of the error object
   const err = error as {
     response?: {
-      data?: {
-        errors?: Record<string, string[]>;
-        title?: string;
-        message?: string;
-      } | string;
+      data?:
+        | {
+            errors?: Record<string, string[]>;
+            title?: string;
+            message?: string;
+          }
+        | string;
     };
   };
- const responseData = err.response?.data;
+  const responseData = err.response?.data;
 
   // Handle ASP.NET Core validation problem details
-  if (responseData && typeof responseData === 'object' && 'errors' in responseData && responseData.errors) {
+  if (
+    responseData &&
+    typeof responseData === 'object' &&
+    'errors' in responseData &&
+    responseData.errors
+  ) {
     const errorEntries = Object.entries(responseData.errors);
     const displayMessage = errorEntries
-      .map(([field, messages]) => `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`)
+      .map(
+        ([field, messages]) =>
+          `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`,
+      )
       .join(' | ');
 
     return {
@@ -47,7 +57,7 @@ const getErrorData = (error: unknown): Record<string, unknown> => {
     };
   }
 
- if (typeof responseData === 'string') {
+  if (typeof responseData === 'string') {
     if (/^\s*(?:<!doctype\s+html|<html\b)/i.test(responseData)) {
       return { message: 'API URL mismatch (Received HTML)', errorCode: 'HTML_RESPONSE_ERROR' };
     }
@@ -71,7 +81,10 @@ API.interceptors.response.use(
       // Avoid infinite redirect loops if we are already on the login page
       if (window.location.pathname !== '/login') {
         navigate('/login', {
-          state: { redirectUrl: window.location.pathname, message: 'Your session has expired. Please log in again.' },
+          state: {
+            redirectUrl: window.location.pathname,
+            message: 'Your session has expired. Please log in again.',
+          },
         });
       }
     }

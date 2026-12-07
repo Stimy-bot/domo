@@ -41,9 +41,11 @@ function AppLogin() {
     mutationFn: async (variables) => {
       // API interceptor already unwraps response.data; support both raw and wrapped shapes safely
       const response = await loginRequest(variables);
-      return (response && typeof response === 'object' && 'data' in response
-        ? (response as { data: LoginResponse }).data
-        : response) as LoginResponse;
+      return (
+        response && typeof response === 'object' && 'data' in response
+          ? (response as { data: LoginResponse }).data
+          : response
+      ) as LoginResponse;
     },
   });
 
@@ -83,8 +85,7 @@ function AppLogin() {
         redirect: '/',
       };
     } catch (error: unknown) {
-      const errorMessage =
-        (error as { message?: string }).message || 'Invalid email or password';
+      const errorMessage = (error as { message?: string }).message || 'Invalid email or password';
 
       return {
         success: false,
