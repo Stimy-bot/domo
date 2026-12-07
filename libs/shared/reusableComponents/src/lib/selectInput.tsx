@@ -48,9 +48,7 @@ const SelectInput: React.FC<SelectInputProps> = ({
         value={displayValue}
         onBlur={handleBlur}
         onChange={(e) => handleChange(e.target.value)}
-        className='text-gray-700
-         border w-full
-        rounded p-2 dark:bg-dark dark:border-dark-light'
+        className='border w-full dark:text-dark-light rounded p-2 dark:border-dark-light'
       >
         <option value='' disabled>
           {placeholder}

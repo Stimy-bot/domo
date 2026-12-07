@@ -16,10 +16,16 @@ using Twilio.Rest.Api.V2010.Account;
 
 Env.TraversePath().Load();
 
+// ==========================================
 // 1. Declare builder first so it can be used for configuration and services
+// ==========================================
+
 var builder = WebApplication.CreateBuilder(args);
 
+// ==========================================
 // 2. Fail fast if MongoDB Atlas config is missing or empty
+// ==========================================
+
 var mongoUri = builder.Configuration["MongoDB:ConnectionString"];
 if (string.IsNullOrWhiteSpace(mongoUri))
     throw new InvalidOperationException("MongoDB:ConnectionString is missing or empty in .env");
@@ -28,11 +34,17 @@ var dbName = builder.Configuration["MongoDB:DatabaseName"];
 if (string.IsNullOrWhiteSpace(dbName))
     throw new InvalidOperationException("MongoDB:DatabaseName is missing or empty in .env");
 
+// ==========================================
 // 3. Load environment variables from the solution root
+// ==========================================
+
 Env.Load(Path.Combine(Directory.GetCurrentDirectory(), "../../.env"));
 builder.Configuration.AddEnvironmentVariables();
 
+// ==========================================
 // 4. Define CORS Policy for your local frontends (with AllowCredentials for auth cookies)
+// ==========================================
+
 var AllowLocalFrontend = "_allowLocalFrontend";
 builder.Services.AddCors(options =>
 {
@@ -50,7 +62,10 @@ builder.Services.AddCors(options =>
         });
 });
 
+// ==========================================
 // 5. Serialize MongoDB ObjectId cleanly as a 24-character hex string
+// ==========================================
+
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new ObjectIdJsonConverter());
@@ -58,8 +73,10 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 // 6. Register TodoDb as a singleton
 builder.Services.AddSingleton<TodoDb>();
-
+// ==========================================
 // 7. Register Resend Client & Notification Service
+// ==========================================
+
 builder.Services.AddHttpClient<ResendClient>();
 builder.Services.Configure<ResendClientOptions>(options =>
 {
@@ -78,7 +95,11 @@ builder.Services.AddSingleton<ITwilioRestClient>(serviceProvider =>
 
     return new TwilioRestClient(accountSid, authToken);
 });
+
+// =========================================
 // 8. Configure Cookie Authentication & Authorization
+// ==========================================
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -104,7 +125,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddOpenApi();
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin", "SuperAdmin"));
+    options.AddPolicy("AdminOnly", policy => policy.RequireRole("admin", "superadmin", "Admin", "SuperAdmin"));
 });
 
 var app = builder.Build();
@@ -135,6 +156,24 @@ if (app.Environment.IsDevelopment())
 app.UseCors(AllowLocalFrontend);
 
 app.UseAuthentication();
+
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+    {
+        var email = context.User.FindFirstValue(ClaimTypes.Email) ?? "Unknown";
+        var roles = string.Join(", ", context.User.FindAll(ClaimTypes.Role).Select(r => r.Value));
+
+        Console.WriteLine($"[AuthDebug] User: {email} | Roles: [{roles}]");
+    }
+    else
+    {
+        Console.WriteLine("[AuthDebug] Unauthenticated request");
+    }
+
+    await next();
+});
+
 app.UseAuthorization();
 
 var passwordHasher = new PasswordHasher<AppUser>();
@@ -155,11 +194,12 @@ static async Task SignInUserAsync(HttpContext ctx, AppUser user)
         new(ClaimTypes.Name, user.FullName)
     };
 
-    if  (user.Role is not null )
+    if (user.Role is not null)
     {
         foreach (var role in user.Role)
         {
-            claims.Add(new Claim(ClaimTypes.Role, role));
+            var normalizedRole = role.Trim().ToLowerInvariant();
+            claims.Add(new Claim(ClaimTypes.Role, normalizedRole));
         }
     }
     var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
@@ -330,6 +370,33 @@ authGroup.MapGet("/me", async (ClaimsPrincipal principal, TodoDb db) =>
         updatedAt = user.UpdatedAt
     });
 });
+
+authGroup.MapGet("/debug-claims", (ClaimsPrincipal principal) =>
+{
+    var isAuthenticated = principal.Identity?.IsAuthenticated ?? false;
+    var authType = principal.Identity?.AuthenticationType;
+
+    var claims = principal.Claims.Select(c => new
+    {
+        c.Type,
+        c.Value
+    }).ToList();
+
+    var roles = principal.Claims
+            .Where(c => c.Type == ClaimTypes.Role || c.Type.EndsWith("/role", StringComparison.OrdinalIgnoreCase) || c.Type == "role")
+            .Select(c => c.Value)
+            .Distinct()
+            .ToList();
+
+    return Results.Ok(new
+    {
+        isAuthenticated,
+        authType,
+        totalClaims = claims.Count,
+        roles,
+        claims
+    });
+}).RequireAuthorization();
 
 // ==========================================
 // 10. USER-SCOPED USERS ENDPOINTS (/api/users)
@@ -788,12 +855,26 @@ adminUsersGroup.MapGet("/", async (ClaimsPrincipal principal, TodoDb db) =>
     var result = users.Select(u => new
     {
         id = u.Id,
+        firstName = u.FirstName,
+        lastName = u.LastName,
         fullName = u.FullName,
         email = u.Email,
-        bio = u.Bio,
         role = u.Role,
+        profilePictureUrl = u.ProfilePictureUrl,
+        phone = u.Phone,
+        address = u.Address,
+        city = u.City,
+        state = u.State,
+        zipCode = u.ZipCode,
+        country = u.Country,
+        gender = u.Gender,
+        bio = u.Bio,
+        birthDate = u.BirthDate,
         isActive = u.IsActive,
-        createdAt = u.CreatedAt
+        isEmailVerified = u.IsEmailVerified,
+        isPhoneVerified = u.IsPhoneVerified,
+        createdAt = u.CreatedAt,
+        updatedAt = u.UpdatedAt
     });
     return Results.Ok(result);
 });
@@ -823,6 +904,22 @@ adminUsersGroup.MapDelete("/{id}", async Task<Results<NoContent, NotFound, BadRe
     return deleteResult.DeletedCount > 0
         ? TypedResults.NoContent()
         : TypedResults.NotFound();
+});
+
+adminUsersGroup.MapPatch("/{id}/status", async Task<IResult> (string id, ToggleStatusRequest req, TodoDb db) =>
+{
+    if (!ObjectId.TryParse(id, out var objectId))
+        return Results.BadRequest(new { message = "Invalid User ID format." });
+
+    var update = Builders<AppUser>.Update
+        .Set(u => u.IsActive, req.IsActive)
+        .Set(u => u.UpdatedAt, DateTime.UtcNow);
+
+    var result = await db.Users.UpdateOneAsync(u => u.Id == objectId, update);
+    if (result.MatchedCount == 0)
+        return Results.NotFound(new { message = "User not found." });
+
+    return Results.Ok(new { success = true, message = "User status updated successfully." });
 });
 
 app.Run();
@@ -891,3 +988,5 @@ public record UpdateUserRequest(
     string? Password,
     bool? IsActive
 );
+
+public record ToggleStatusRequest(bool IsActive);

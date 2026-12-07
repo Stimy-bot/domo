@@ -13,13 +13,16 @@
   "include": ["src/**/*.ts", "src/**/*.tsx", "apps/**/*.ts", "libs/**/*.ts", "types/**/*.d.ts"],
   "references": [
     {
+      "path": "../../libs/shared/client/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/shared/ui-buttons/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/shared/config/tsconfig.lib.json"
+      "path": "../../libs/shared/forms/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/shared/forms/tsconfig.lib.json"
+      "path": "../../libs/shared/config/tsconfig.lib.json"
     },
     {
       "path": "../../libs/shared/context/tsconfig.lib.json"

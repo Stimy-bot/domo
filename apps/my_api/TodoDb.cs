@@ -2,6 +2,50 @@
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Driver;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+
+// 1. Define the requirement containing allowed roles
+public class CaseInsensitiveRoleRequirement : IAuthorizationRequirement
+{
+    public string[] AllowedRoles { get; }
+
+    public CaseInsensitiveRoleRequirement(params string[] allowedRoles)
+    {
+        AllowedRoles = allowedRoles;
+    }
+}
+
+// 2. Implement the handler logic
+public class CaseInsensitiveRoleHandler : AuthorizationHandler<CaseInsensitiveRoleRequirement>
+{
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, CaseInsensitiveRoleRequirement requirement)
+    {
+        if (context.User == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        // Extract all role claims from the principal (supporting both standard ClaimTypes.Role and JWT "role" keys)
+        var userRoles = context.User.FindAll(c => c.Type == ClaimTypes.Role || c.Type == "role")
+                                    .Select(c => c.Value);
+
+        // Check if any user role matches any allowed role ignoring case
+        foreach (var userRole in userRoles)
+        {
+            foreach (var allowedRole in requirement.AllowedRoles)
+            {
+                if (string.Equals(userRole, allowedRole, StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Succeed(requirement);
+                    return Task.CompletedTask;
+                }
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+}
 
 public class TodoDb
 {
