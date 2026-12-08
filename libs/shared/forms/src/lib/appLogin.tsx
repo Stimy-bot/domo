@@ -74,9 +74,9 @@ function AppLogin() {
           accessToken: response.accessToken ?? 'cookie-session',
           refreshToken: response.refreshToken ?? 'cookie-session',
         });
-        queryClient.setQueryData(['auth', 'me'], response.user);
+        queryClient.setQueryData(['auth', 'user'], response.user);
       } else {
-        await queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
+        await queryClient.invalidateQueries({ queryKey: ['auth', 'user'] });
       }
 
       return {

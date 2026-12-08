@@ -1,5 +1,4 @@
 // libs/shared/ui-header/src/lib/ui-header.tsx
-
 import { API } from '@domo/config';
 import {
   type AuthStoreState,
@@ -45,7 +44,7 @@ function UiHeader({ onLogout }: UiHeaderProps) {
     } finally {
       logoutStore();
       closeMobileMenu();
-      navigate('/login');
+      navigate('/');
     }
   }
 

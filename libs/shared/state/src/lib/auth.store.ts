@@ -20,10 +20,57 @@ export interface AuthState {
 
   // Actions
   login: (payload: { user: User; accessToken: string; refreshToken: string }) => void;
-  setUser: (user: User | null) => void; // 👈 Add setUser action signature
-  logout: () => void;
+  setUser: (user: User | null) => void;
+  logout: (onAfterLogout?: () => void) => void;
   hydrate: () => void;
 }
+
+const AUTH_STORAGE_KEYS = {
+  user: 'auth_user',
+  access: 'auth_access',
+  refresh: 'auth_refresh',
+} as const;
+
+const isBrowser = (): boolean => typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
+
+const getStorageItem = (key: string): string | null => {
+  if (!isBrowser()) {
+    return null;
+  }
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+const setStorageItem = (key: string, value: string): void => {
+  if (!isBrowser()) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage quota or privacy-mode write errors
+  }
+};
+
+const removeStorageItem = (key: string): void => {
+  if (!isBrowser()) {
+    return;
+  }
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Ignore storage access errors
+  }
+};
+
+const clearAuthStorage = (): void => {
+  removeStorageItem(AUTH_STORAGE_KEYS.user);
+  removeStorageItem(AUTH_STORAGE_KEYS.access);
+  removeStorageItem(AUTH_STORAGE_KEYS.refresh);
+};
 
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
@@ -32,9 +79,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: false,
 
   login: ({ user, accessToken, refreshToken }) => {
-    localStorage.setItem('auth_user', JSON.stringify(user));
-    localStorage.setItem('auth_access', accessToken);
-    localStorage.setItem('auth_refresh', refreshToken);
+    setStorageItem(AUTH_STORAGE_KEYS.user, JSON.stringify(user));
+    setStorageItem(AUTH_STORAGE_KEYS.access, accessToken);
+    setStorageItem(AUTH_STORAGE_KEYS.refresh, refreshToken);
 
     set({
       user,
@@ -44,20 +91,17 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
   },
 
-  // 👈 Implement setUser action
   setUser: (user) => {
     if (user) {
-      localStorage.setItem('auth_user', JSON.stringify(user));
+      setStorageItem(AUTH_STORAGE_KEYS.user, JSON.stringify(user));
     } else {
-      localStorage.removeItem('auth_user');
+      removeStorageItem(AUTH_STORAGE_KEYS.user);
     }
     set({ user, isAuthenticated: !!user });
   },
 
-  logout: () => {
-    localStorage.removeItem('auth_user');
-    localStorage.removeItem('auth_access');
-    localStorage.removeItem('auth_refresh');
+  logout: (onAfterLogout) => {
+    clearAuthStorage();
 
     set({
       user: null,
@@ -65,12 +109,18 @@ export const useAuthStore = create<AuthState>((set) => ({
       refreshToken: null,
       isAuthenticated: false,
     });
+
+    onAfterLogout?.();
   },
 
   hydrate: () => {
-    const rawUser = localStorage.getItem('auth_user');
-    const access = localStorage.getItem('auth_access');
-    const refresh = localStorage.getItem('auth_refresh');
+    if (!isBrowser()) {
+      return;
+    }
+
+    const rawUser = getStorageItem(AUTH_STORAGE_KEYS.user);
+    const access = getStorageItem(AUTH_STORAGE_KEYS.access);
+    const refresh = getStorageItem(AUTH_STORAGE_KEYS.refresh);
 
     if (!rawUser) {
       set({
@@ -82,14 +132,28 @@ export const useAuthStore = create<AuthState>((set) => ({
       return;
     }
 
-    const parsedUser: User = JSON.parse(rawUser);
+    try {
+      const parsedUser = JSON.parse(rawUser) as User;
 
-    set({
-      user: parsedUser,
-      accessToken: access,
-      refreshToken: refresh,
-      isAuthenticated: true,
-    });
+      if (!parsedUser || typeof parsedUser !== 'object' || !parsedUser.id) {
+        throw new Error('Invalid stored user shape');
+      }
+
+      set({
+        user: parsedUser,
+        accessToken: access,
+        refreshToken: refresh,
+        isAuthenticated: true,
+      });
+    } catch {
+      clearAuthStorage();
+      set({
+        user: null,
+        accessToken: null,
+        refreshToken: null,
+        isAuthenticated: false,
+      });
+    }
   },
 }));
 

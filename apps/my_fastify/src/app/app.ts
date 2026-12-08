@@ -32,34 +32,40 @@ const app: FastifyPluginAsync<AppOptions> = async (fastify, opts): Promise<void>
   await fastify.register(swagger, opts);
   await fastify.register(errorHandlerPlugin, opts);
 
-  // Register routes
-  await fastify.register(markerRoutes, { ...opts, prefix: '/marker' });
-  await fastify.register(healthCheck, { ...opts, prefix: '/healthcheck' });
-  await fastify.register(authRoutes, { ...opts, prefix: '/auth' });
-  await fastify.register(root, { ...opts, prefix: '/' });
-  await fastify.register(async (protectedScope) => {
-    protectedScope.addHook('onRequest', authenticateHook);
-    await protectedScope.register(userRoutes, {
-      ...opts,
-      prefix: '/user',
-    });
-    await protectedScope.register(sessionRoutes, {
-      ...opts,
-      prefix: '/session',
-    });
-    await protectedScope.register(companyRoutes, {
-      ...opts,
-      prefix: '/company',
-    });
-    await protectedScope.register(auditRoutes, {
-      ...opts,
-      prefix: '/audit',
-    });
-    await protectedScope.register(roleRoutes, {
-      ...opts,
-      prefix: '/role',
-    });
-  });
+  // Register routes under /api prefix
+  await fastify.register(
+    async (api) => {
+      await api.register(markerRoutes, { ...opts, prefix: '/marker' });
+      await api.register(healthCheck, { ...opts, prefix: '/healthcheck' });
+      await api.register(authRoutes, { ...opts, prefix: '/auth' });
+      await api.register(root, { ...opts, prefix: '/' });
+
+      await api.register(async (protectedScope) => {
+        protectedScope.addHook('onRequest', authenticateHook);
+        await protectedScope.register(userRoutes, {
+          ...opts,
+          prefix: '/user',
+        });
+        await protectedScope.register(sessionRoutes, {
+          ...opts,
+          prefix: '/session',
+        });
+        await protectedScope.register(companyRoutes, {
+          ...opts,
+          prefix: '/company',
+        });
+        await protectedScope.register(auditRoutes, {
+          ...opts,
+          prefix: '/audit',
+        });
+        await protectedScope.register(roleRoutes, {
+          ...opts,
+          prefix: '/role',
+        });
+      });
+    },
+    { prefix: '/api' }
+  );
 };
 
 export default app;

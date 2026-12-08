@@ -339,7 +339,7 @@ authGroup.MapPost("/logout", async (HttpContext ctx) =>
     return Results.Ok();
 });
 
-authGroup.MapGet("/me", async (ClaimsPrincipal principal, TodoDb db) =>
+authGroup.MapGet("/user", async (ClaimsPrincipal principal, TodoDb db) =>
 {
     var userId = GetCurrentUserId(principal);
     if (userId == ObjectId.Empty) return Results.Unauthorized();
