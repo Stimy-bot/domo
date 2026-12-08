@@ -12,6 +12,7 @@
     "moduleResolution": "bundler",
     "paths": {
       "@domo/*": ["./libs/*"],
+      "@domo/my_astro": ["./apps/my_astro/*"],
       "@domo/my_fastapi": ["./apps/my_fastapi/*"],
       "@domo/my_fastify": ["./apps/my_fastify/src/index.ts"],
       "@domo/my_fastify/*": ["./apps/my_fastify/src/*"],
