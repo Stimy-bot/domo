@@ -3,6 +3,9 @@
   "files": [],
   "references": [
     {
+      "path": "./apps/my_astro"
+    },
+    {
       "path": "./apps/my_fastify"
     },
     {
